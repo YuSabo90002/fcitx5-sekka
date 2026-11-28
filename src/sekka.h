@@ -59,6 +59,12 @@ void sekka_context_reset(SekkaContextFfi *ctx);
 int sekka_context_process_key_event(SekkaContextFfi *ctx, uint32_t keysym,
                                      uint32_t modifiers, int is_release);
 int sekka_context_trigger(SekkaContextFfi *ctx);
+// SandS and sticky shift (M010). Returns 1 when all three values were applied, 0 for
+// a NULL context, on panic, or when `sticky_keysym` is not accepted (sticky shift is
+// then disabled and the other two values still apply). Every call drops a held Space
+// and a pending sticky key.
+int sekka_context_set_key_options(SekkaContextFfi *ctx, int sands_enabled,
+                                  uint32_t sticky_keysym, int space_is_trigger);
 char *sekka_context_get_preedit(SekkaContextFfi *ctx);
 int sekka_context_get_preedit_cursor_pos(SekkaContextFfi *ctx);
 char *sekka_context_poll_output(SekkaContextFfi *ctx);
@@ -242,6 +248,15 @@ public:
 
     /// Sets the loaded dictionaries on a context
     void applyDictionaries(SekkaContextFfi *ctx) const;
+
+    /// Passes the SandS and sticky shift options of the configuration to a context
+    /// (M010). libsekka makes every decision; this only maps the configuration to the
+    /// three values of `sekka_context_set_key_options`.
+    void applyKeyOptions(SekkaContextFfi *ctx) const;
+
+    /// The configured trigger keys, each normalized (see `SekkaState::keyEvent` for why
+    /// both sides of the match are normalized).
+    std::vector<Key> normalizedTriggerKeys() const;
 
 private:
     /// Opens the dictionaries according to the configuration

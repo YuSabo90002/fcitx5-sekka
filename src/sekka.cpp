@@ -61,6 +61,7 @@ SekkaState::SekkaState(SekkaEngine *engine, InputContext &ic)
     : engine_(engine), ic_(ic), ctx_(sekka_context_new()) {
     if (ctx_) {
         engine_->applyDictionaries(ctx_);
+        engine_->applyKeyOptions(ctx_);
     }
 }
 
@@ -79,10 +80,10 @@ void SekkaState::keyEvent(KeyEvent &event) {
         return;
     }
 
-    // Ignore key releases.
-    if (event.isRelease()) {
-        return;
-    }
+    // M010: releases are passed to libsekka too (SandS needs the release of Space).
+    // With SandS and sticky shift both off, libsekka returns 0 for every release and
+    // changes nothing, so a release then reaches the application exactly as before.
+    const bool isRelease = event.isRelease();
 
     auto key = event.key();
 
@@ -95,7 +96,12 @@ void SekkaState::keyEvent(KeyEvent &event) {
     uint32_t keysym = key.sym();
     uint32_t modifiers = 0;
 
-    // Translate the Ctrl/Alt/Super modifiers (the same bit values as fcitx5's KeyState).
+    // Translate the Shift/Ctrl/Alt/Super modifiers (the same bit values as fcitx5's
+    // KeyState). Shift is taken from the raw key, because `normalize()` may drop it for a
+    // printable key; libsekka reads it only to keep Shift+Space out of SandS (M010).
+    if (event.rawKey().states().test(KeyState::Shift)) {
+        modifiers |= 0x1; // the Shift bit
+    }
     if (key.states().test(KeyState::Ctrl)) {
         modifiers |= 0x4; // the Ctrl bit
     }
@@ -141,14 +147,23 @@ void SekkaState::keyEvent(KeyEvent &event) {
     // (`check()==1`). `keysym`/`modifiers` (computed above and passed through to the
     // non-trigger path) stay at their raw values - normalization is used only for the
     // decision.
+    //
+    // M010: a release never goes to the trigger decision; it always goes to
+    // `sekka_context_process_key_event` with `is_release` set. While SandS is on, an
+    // unmodified Space press also goes there before the trigger decision, even when Space
+    // is one of the trigger keys: libsekka holds it and, when it is released alone, runs
+    // the trigger itself (`space_is_trigger` of `sekka_context_set_key_options`).
     int consumed;
-    const auto &configuredTriggerKeys = engine_->config().triggerKey.value();
-    std::vector<Key> normalizedTriggerKeys;
-    normalizedTriggerKeys.reserve(configuredTriggerKeys.size());
-    for (const auto &configuredKey : configuredTriggerKeys) {
-        normalizedTriggerKeys.push_back(configuredKey.normalize());
-    }
-    if (key.normalize().checkKeyList(normalizedTriggerKeys)) {
+    if (isRelease) {
+        consumed = sekka_context_process_key_event(ctx_, keysym, modifiers, 1);
+        if (!consumed) {
+            // An ignored release changes nothing in libsekka.
+            return;
+        }
+    } else if (engine_->config().sands.value() && keysym == FcitxKey_space &&
+               modifiers == 0) {
+        consumed = sekka_context_process_key_event(ctx_, keysym, modifiers, 0);
+    } else if (key.normalize().checkKeyList(engine_->normalizedTriggerKeys())) {
         consumed = sekka_context_trigger(ctx_);
     } else {
         consumed =
@@ -181,7 +196,16 @@ void SekkaState::keyEvent(KeyEvent &event) {
         // fcitx5's send order guarantees the client has finished applying the committed
         // string before the forwarded key arrives.
         if (sekka_context_take_forward_key(ctx_)) {
-            ic_.forwardKey(event.rawKey(), false);
+            if (isRelease) {
+                // M010: the release of a Space tapped alone under SandS. The Space press
+                // was consumed when it arrived, so the application gets the Space now:
+                // a press and, since this release is consumed, its release too, so the
+                // application never sees a key left held down.
+                ic_.forwardKey(Key(FcitxKey_space), false);
+                ic_.forwardKey(Key(FcitxKey_space), true);
+            } else {
+                ic_.forwardKey(event.rawKey(), false);
+            }
         }
     }
 
@@ -504,6 +528,15 @@ void SekkaEngine::reset(const InputMethodEntry & /*entry*/,
 void SekkaEngine::reloadConfig() {
     readSekkaConfig(config_);
     reloadDictionaries();
+    // M010: pass the SandS and sticky shift options again. Each call also drops a held
+    // Space and a pending sticky key in that context (E15).
+    instance_->inputContextManager().foreach([this](InputContext *ic) {
+        auto *state = ic->propertyFor(&factory_);
+        if (state) {
+            applyKeyOptions(state->context());
+        }
+        return true;
+    });
 }
 
 // D-104: takes in the `RawConfig` delivered by `Controller1.SetConfig` and merges it into
@@ -801,6 +834,35 @@ void SekkaEngine::closeDictionaries() {
         userDict_ = nullptr;
         userDictPath_.clear();
     }
+}
+
+std::vector<Key> SekkaEngine::normalizedTriggerKeys() const {
+    const auto &configuredTriggerKeys = config_.triggerKey.value();
+    std::vector<Key> keys;
+    keys.reserve(configuredTriggerKeys.size());
+    for (const auto &configuredKey : configuredTriggerKeys) {
+        keys.push_back(configuredKey.normalize());
+    }
+    return keys;
+}
+
+void SekkaEngine::applyKeyOptions(SekkaContextFfi *ctx) const {
+    if (!ctx) {
+        return;
+    }
+    // Whether an unmodified Space is one of the trigger keys, matched the same way as the
+    // trigger decision in `SekkaState::keyEvent` (both sides normalized).
+    const int spaceIsTrigger =
+        Key(FcitxKey_space).normalize().checkKeyList(normalizedTriggerKeys()) ? 1 : 0;
+    // The sticky shift key is passed as its keysym. A key with modifiers is not a single
+    // printable symbol, so it is passed as 0 (sticky shift off). Whether the keysym is
+    // accepted is decided by libsekka alone; when it is not, libsekka returns 0 and keeps
+    // sticky shift off while still applying the other two values (E13).
+    const Key &stickyKey = config_.stickyShiftKey.value();
+    const uint32_t stickyKeysym =
+        stickyKey.states() == KeyStates() ? static_cast<uint32_t>(stickyKey.sym()) : 0;
+    sekka_context_set_key_options(ctx, config_.sands.value() ? 1 : 0, stickyKeysym,
+                                  spaceIsTrigger);
 }
 
 void SekkaEngine::applyDictionaries(SekkaContextFfi *ctx) const {

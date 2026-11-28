@@ -49,7 +49,15 @@ FCITX_CONFIGURATION(
     /// The conversion trigger key (default: Ctrl+J).
     fcitx::Option<fcitx::KeyList> triggerKey{
         this, "TriggerKey", _("Conversion key"),
-        {fcitx::Key("Control+j")}};);
+        {fcitx::Key("Control+j")}};
+    /// SandS (M010): while an unmodified Space is held, the letters a-z are typed as
+    /// uppercase; a Space pressed and released alone is a Space (default: off).
+    fcitx::Option<bool> sands{this, "SandS", _("SandS (Space and Shift)"), false};
+    /// The sticky shift key (M010): the next letter after it is typed as uppercase.
+    /// Empty (the default) disables sticky shift. Only a printable symbol (not a digit,
+    /// a letter or Space) is accepted; libsekka ignores any other key.
+    fcitx::Option<fcitx::Key> stickyShiftKey{this, "StickyShiftKey", _("Sticky shift key"),
+                                             fcitx::Key()};);
 
 // D-121~D-123: the v1.0 fixed default for `DictionaryPath`. Kept only as a comparison
 // target for `isLegacyDefaultDictionaryPath`/`applyLegacyDictionaryPathDefault` below -

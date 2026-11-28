@@ -128,6 +128,41 @@ a reselection is still pending, the character is appended to it and committed to
 that do not produce a character, such as Enter, Esc, BackSpace, Tab and the arrows, and Alt
 combined with Ctrl or Super are forwarded to the application as before.
 
+### SandS and sticky shift
+
+Two features reduce the Shift presses needed to type uppercase letters. Each is turned on in
+the configuration (both are off by default). They are features of Sekka, so disabling the
+input method (for a game, say) disables them too. Only the letters a-z get Shift; digits and
+symbols never do. How long a key is held (a timeout) is never looked at.
+
+**SandS** (the `SandS` option): while Space is held, it acts as Shift.
+
+| Keys | Result |
+|---|---|
+| press Space → `k` → release Space → `anji` + Ctrl-J | 漢字 (the same as `Kanji` + Ctrl-J) |
+| press and release Space alone | one space (just one, even when held down) |
+
+A key other than a letter (a digit, a symbol, Enter, BackSpace, Ctrl-J and so on) typed while
+Space is held works as usual without Shift, and releasing Space then types no space. When
+Space is one of the conversion keys, pressing and releasing Space alone acts as the conversion
+key. A Space pressed together with a real Shift, Ctrl, Alt or Super is not SandS.
+
+**Sticky shift** (the `StickyShiftKey` option): the one letter after the configured key is
+uppercase. Only a printable symbol (not a letter, a digit or Space) is accepted as the key;
+with `semicolon` (`;`):
+
+| Keys | Result |
+|---|---|
+| `;` `kanji` + Ctrl-J | 漢字 (the same as `Kanji` + Ctrl-J) |
+| `;` `;` | one `;` |
+
+After `;` and before the next key, a provisional `;` is shown in the preedit. A printable key
+other than a letter (a digit or a symbol) after `;` types `;` and then that key (`;` `1` →
+`;1`). A key that does not produce a character, such as Enter, Esc or Ctrl-J, also types `;`
+first and then works as usual. BackSpace after `;` only cancels the sticky shift and deletes
+nothing (the same as `;` + C-h in the original Sekka). When the focus moves, the provisional
+`;` disappears without being committed.
+
 ## Dependencies
 
 - fcitx5 5.1.13 or later (the dictionaries are located through the new `StandardPaths` API; `FCITX_ADDON_FACTORY_V2` also needs 5.1.12. The 5.1.2 of Ubuntu 24.04 is too old)
@@ -210,9 +245,12 @@ Editable from fcitx5's configuration tool (`fcitx5-configtool`).
 | Dictionary path | empty (searched automatically; see "Dictionary search") |
 | User dictionary path | empty (`$XDG_DATA_HOME/fcitx5/sekka/user-dict.db`, or `~/.local/share/fcitx5/sekka/user-dict.db` when `XDG_DATA_HOME` is not set) |
 | Conversion key | `Control+j` |
+| SandS (`SandS`) | off |
+| Sticky shift key (`StickyShiftKey`) | empty (sticky shift off) |
 
 A change to the dictionary path takes effect without restarting fcitx5. Clearing it switches
-back to the search.
+back to the search. Changes to SandS and the sticky shift key also take effect at once,
+without a restart.
 
 ## License
 
