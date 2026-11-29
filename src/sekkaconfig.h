@@ -57,7 +57,14 @@ FCITX_CONFIGURATION(
     /// Empty (the default) disables sticky shift. Only a printable symbol (not a digit,
     /// a letter or Space) is accepted; libsekka ignores any other key.
     fcitx::Option<fcitx::Key> stickyShiftKey{this, "StickyShiftKey", _("Sticky shift key"),
-                                             fcitx::Key()};);
+                                             fcitx::Key()};
+    /// The hint key (M012, ddskk's skk-hint): `Kandou;aida` + Ctrl-J keeps only the
+    /// candidates of `Kandou` that share a character with a candidate of `aida`
+    /// (default: `;`). Empty disables hints. Only a printable symbol other than `-`, `/`
+    /// and `>` is accepted; libsekka ignores any other key. When it equals the sticky
+    /// shift key, sticky shift keeps the key and hints do not work.
+    fcitx::Option<fcitx::Key> hintKey{this, "HintKey", _("Hint key"),
+                                      fcitx::Key("semicolon")};);
 
 // D-121~D-123: the v1.0 fixed default for `DictionaryPath`. Kept only as a comparison
 // target for `isLegacyDefaultDictionaryPath`/`applyLegacyDictionaryPathDefault` below -

@@ -529,7 +529,8 @@ void SekkaEngine::reloadConfig() {
     readSekkaConfig(config_);
     reloadDictionaries();
     // M010: pass the SandS and sticky shift options again. Each call also drops a held
-    // Space and a pending sticky key in that context (E15).
+    // Space and a pending sticky key in that context (E15). M012: the hint key is passed
+    // again here as well, so a change takes effect without a restart.
     instance_->inputContextManager().foreach([this](InputContext *ic) {
         auto *state = ic->propertyFor(&factory_);
         if (state) {
@@ -863,6 +864,13 @@ void SekkaEngine::applyKeyOptions(SekkaContextFfi *ctx) const {
         stickyKey.states() == KeyStates() ? static_cast<uint32_t>(stickyKey.sym()) : 0;
     sekka_context_set_key_options(ctx, config_.sands.value() ? 1 : 0, stickyKeysym,
                                   spaceIsTrigger);
+    // M012: the hint key is passed the same way as the sticky shift key: its keysym when
+    // it has no modifiers, 0 (hints off) otherwise. libsekka alone decides whether the
+    // keysym is accepted and keeps sticky shift first when both keys are the same.
+    const Key &hintKey = config_.hintKey.value();
+    const uint32_t hintKeysym =
+        hintKey.states() == KeyStates() ? static_cast<uint32_t>(hintKey.sym()) : 0;
+    sekka_context_set_hint_key(ctx, hintKeysym);
 }
 
 void SekkaEngine::applyDictionaries(SekkaContextFfi *ctx) const {

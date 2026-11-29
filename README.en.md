@@ -163,6 +163,47 @@ first and then works as usual. BackSpace after `;` only cancels the sticky shift
 nothing (the same as `;` + C-h in the original Sekka). When the focus moves, the provisional
 `;` disappears without being committed.
 
+### Narrowing the candidates with a hint
+
+As with SKK's hint conversion (ddskk's skk-hint), the candidates can be narrowed with another
+reading. After the romaji of the reading to convert, type the hint key (the `HintKey` option,
+`;` by default) and another reading, then press Ctrl-J.
+
+| Keys | Result |
+|---|---|
+| `Kandou;aida` + Ctrl-J | 間道 (of the candidates of かんどう, those that have a character of a candidate of あいだ, such as 間) |
+| `Wa;heiwa` + Ctrl-J | 和 (of the candidates of わ, those that have 平 or 和, the characters of 平和, the candidate of へいわ) |
+
+- The candidates that stay: of the candidates of the reading before the first hint key (the
+  body), only those that have at least one character (any character, kana included) found in a
+  candidate of a headword that exactly matches the reading after it (the hint), in the master
+  and the user dictionary (fuzzy search is not used). They keep the order of the body converted
+  alone (`Kandou` + Ctrl-J), and no new candidate is added. The romaji of the hint is not case
+  sensitive (`Kandou;Aida` is the same as `Kandou;aida`). While reselecting, Ctrl-J, Ctrl-N and
+  Ctrl-P move within the narrowed candidates, and Esc and Ctrl-G go back to the first narrowed
+  candidate.
+- When none stays: when no character is shared, when the hint reading has no headword in the
+  dictionaries, when the hint is empty (`Kandou;`), when the romaji of the hint is unfinished
+  (`Kandou;aid`), or when the hint has another hint key in it (`Kandou;ai;da`), the candidates
+  are the same as for the body converted alone (`Kandou` + Ctrl-J).
+- Where it works: only when the input starts with an uppercase letter, has no okurigana and the
+  reading of the body has at least one kana. For an input that starts with a lowercase letter
+  (`kandou;aida`), has okurigana (`OkonaU;aida`, `kanJi;aida`), starts with a digit (`12;34`) or
+  whose body has no kana (`K;aida`), `;` is an ordinary character as before, and the result is
+  the same as with `HintKey` empty.
+- Display and readings: while typing, the preedit shows what was typed (`Kandou;aida`). After
+  Ctrl-J, the guide shows the first narrowed candidate (`[間道]`). Learning on commit, the reading
+  of a word registration with Ctrl-R while reselecting, and Ctrl-U, Ctrl-I and Ctrl-K right after
+  Ctrl-J use the reading of the body (かんどう) only; neither the hint reading nor the joined
+  reading goes into the user dictionary. Ctrl-L (half-width alphabet) while reselecting gives
+  `Kandou;aida`, and BackSpace goes back to the romaji `Kandou;aid`.
+- The `HintKey` option: `semicolon` (`;`) by default. Only a printable symbol is accepted;
+  letters, digits, Space, `-` (the long vowel mark), `/` (the romaji separator) and `>` (the
+  prefix and suffix mark) cannot be chosen. When it is empty or a key that cannot be chosen,
+  narrowing does not work. When it is the same key as `StickyShiftKey`, sticky shift comes first
+  and narrowing does not work (to use both, give them different keys; for example, set
+  `HintKey` to `colon` (`:`)).
+
 ## Dependencies
 
 - fcitx5 5.1.13 or later (the dictionaries are located through the new `StandardPaths` API; `FCITX_ADDON_FACTORY_V2` also needs 5.1.12. The 5.1.2 of Ubuntu 24.04 is too old)
@@ -247,10 +288,11 @@ Editable from fcitx5's configuration tool (`fcitx5-configtool`).
 | Conversion key | `Control+j` |
 | SandS (`SandS`) | off |
 | Sticky shift key (`StickyShiftKey`) | empty (sticky shift off) |
+| Hint key (`HintKey`) | `semicolon` (`;`) |
 
 A change to the dictionary path takes effect without restarting fcitx5. Clearing it switches
-back to the search. Changes to SandS and the sticky shift key also take effect at once,
-without a restart.
+back to the search. Changes to SandS, the sticky shift key and the hint key also take effect
+at once, without a restart.
 
 ## License
 

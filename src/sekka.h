@@ -65,6 +65,13 @@ int sekka_context_trigger(SekkaContextFfi *ctx);
 // and a pending sticky key.
 int sekka_context_set_key_options(SekkaContextFfi *ctx, int sands_enabled,
                                   uint32_t sticky_keysym, int space_is_trigger);
+// Hint key (M012). 0 turns hints off; otherwise the keysym of the hint key, which must
+// be printable ASCII from 0x21 to 0x7E other than a digit, a letter, `-`, `/` or `>`.
+// Returns 1 when the value was applied (0 included), 0 for a NULL context, on panic, or
+// when `hint_keysym` is not accepted (hints are then turned off). A hint key equal to
+// the sticky shift key of `sekka_context_set_key_options` is not in effect, whichever is
+// called last. Nothing else in the context changes.
+int sekka_context_set_hint_key(SekkaContextFfi *ctx, uint32_t hint_keysym);
 char *sekka_context_get_preedit(SekkaContextFfi *ctx);
 int sekka_context_get_preedit_cursor_pos(SekkaContextFfi *ctx);
 char *sekka_context_poll_output(SekkaContextFfi *ctx);
@@ -249,9 +256,10 @@ public:
     /// Sets the loaded dictionaries on a context
     void applyDictionaries(SekkaContextFfi *ctx) const;
 
-    /// Passes the SandS and sticky shift options of the configuration to a context
-    /// (M010). libsekka makes every decision; this only maps the configuration to the
-    /// three values of `sekka_context_set_key_options`.
+    /// Passes the SandS, sticky shift (M010) and hint key (M012) options of the
+    /// configuration to a context. libsekka makes every decision; this only maps the
+    /// configuration to the values of `sekka_context_set_key_options` and
+    /// `sekka_context_set_hint_key`.
     void applyKeyOptions(SekkaContextFfi *ctx) const;
 
     /// The configured trigger keys, each normalized (see `SekkaState::keyEvent` for why
