@@ -33,15 +33,21 @@ Ctrl-J means three different things depending on the state:
 
 - with a romaji buffer: convert and place the first candidate in the preedit (not committed yet)
 - with the first candidate placed: start reselection (this is when the candidate window appears)
-- during reselection: advance to the next candidate
+- during reselection: advance to the next page
+
+Each candidate in the candidate window is labeled with a candidate selection key (the
+`SelectionKeys` setting). The default is the home row of the keyboard, `a s d f j k l`, with 7
+candidates per page. With the digits (`1 2 3 4 5 6 7 8 9 0`) a page holds 10 candidates. When
+the candidate window opens, the first candidate of the first page is selected.
 
 The keys during reselection (while the candidate window is open) are:
 
 | Key | Action |
 |---|---|
-| Ctrl-J, Ctrl-N | next candidate |
-| Ctrl-P | previous candidate |
-| Enter, Ctrl-M | settle on the selected candidate and close the candidate window (the commit is still deferred until the next key) |
+| a label key (by default `a` `s` `d` `f` `j` `k` `l`) | commit the candidate at that position on the shown page (no newline) |
+| Ctrl-J, Ctrl-N | move to the next page and select its first candidate (after the last page comes the first) |
+| Ctrl-P | move to the previous page and select its first candidate (before the first page comes the last) |
+| Enter, Ctrl-M | commit the selected candidate and pass Enter (Ctrl-M) to the application (a newline is inserted) |
 | Esc, Ctrl-G | cancel (back to the candidate shown before reselection started) |
 | BackSpace | close the candidate window, revert to the original romaji and delete its last character |
 | Ctrl-A, Ctrl-U, Ctrl-I, Ctrl-K, Ctrl-L, Ctrl-E | switch to the kanji, hiragana, katakana, katakana, half-width alphabet or full-width alphabet candidate |
@@ -51,9 +57,20 @@ Any key not in the table commits the selected candidate first and is then handle
 `q` are not special keys either: Space commits the selected candidate with a space appended
 (`Kanji` Ctrl-J Ctrl-J Space → "漢字 "), and `q` commits the selected candidate and becomes the
 romaji of the next input (unlike upstream Sekka, where Space is the next candidate and `q`
-cancels). A candidate can also be committed by clicking it. Numeric selection by digit keys
-does not exist upstream and is not implemented (so no numeric labels are shown on the
-candidates either).
+cancels). A candidate can also be committed by clicking it.
+
+The label keys are only unmodified lowercase letters and digits. An uppercase letter (made by
+Shift, SandS or sticky shift) and a key not used as a label (a digit or another letter with the
+home row, a letter with the digits) are keys not in the table: they commit the selected
+candidate first and are then handled. On the last page, the label key of a position with no
+candidate does nothing. With a single page, Ctrl-J, Ctrl-N and Ctrl-P select the first
+candidate of that page. Moving between pages commits nothing. Esc and Ctrl-G after moving
+between pages still go back to the candidate shown before reselection started. A word committed
+with a label key or Enter is sent to the application at once, so a Ctrl-J right after it does
+not reselect it. Outside the candidate window (while typing romaji or while the first candidate
+is displayed), letters, digits, Ctrl-N, Ctrl-P and Enter work as before (Enter on the first
+candidate commits it and inserts a newline). The candidates can be laid out vertically (the
+default) or horizontally (the `CandidateLayout` setting).
 
 Right after Ctrl-J places the first candidate (the candidate window is closed), Ctrl-U
 switches the display to the hiragana candidate and Ctrl-I or Ctrl-K to the katakana
@@ -64,8 +81,8 @@ next starts reselection with the switched candidate selected. The other Ctrl + l
 this point (Ctrl-A, Ctrl-L, Ctrl-E and so on) commit the displayed word and then pass the key
 to the application.
 
-The commit is deferred until the next key that is not the trigger. That is the design that
-makes "reselect right after committing" work without having to take back text already sent to
+The commit of the first candidate is deferred until the next key that is not the trigger. That
+is the design that makes "reselect right after committing" work without having to take back text already sent to
 the application.
 
 As of 0.5.0, `wi` / `we` produce うぃ / うぇ (they produced ゐ / ゑ up to 0.4.0). Type ゐ / ゑ
@@ -86,7 +103,8 @@ the next word commits 超, and the following word is converted with another Ctrl
 and the word after it are two separate conversions). For a suffix, type `>` while a converted
 word is displayed: after `Nihon` Ctrl-J shows 日本, typing `>teki` commits 日本 at the `>`, and
 Ctrl-J then shows the candidates for the suffix reading >てき (the first candidate is 的), giving
-日本的. Pressing Ctrl-J again cycles through the prefix or suffix candidates. Without Ctrl-J, a
+日本的. Pressing Ctrl-J once more opens the candidate window for the prefix or suffix
+candidates. Without Ctrl-J, a
 `>` is committed as a character as it always was (`a>b` + space → a>b). The full-width ＞ is not
 treated as the marker. Suffixes with okurigana and registering prefixes or suffixes with Ctrl-R
 are not supported.
@@ -110,7 +128,10 @@ convert that reading. Cancelling with Esc (or Ctrl-G) returns to the state right
 Ctrl-R, and moving the focus away ends registration without committing anything. Ctrl-R does
 nothing for a conversion with okurigana. While building the word to register, Ctrl-U, Ctrl-I
 and Ctrl-K right after Ctrl-J work the same way (only in the innermost step when registrations
-are nested), and the switched word goes in at the word's cursor with the next key.
+are nested), and the switched word goes in at the word's cursor with the next key. The label
+keys also work in the candidate window while building the word, and the chosen candidate goes in
+at the word's cursor. Enter in this candidate window, as before, puts the selected candidate in
+the word and finishes the registration.
 
 Inside the word being registered, ← and → move the cursor one character at a time, and Home and
 End move it to the start and the end (the same keys on the keypad work too). Typed kana and
@@ -179,9 +200,9 @@ reading. After the romaji of the reading to convert, type the hint key (the `Hin
   candidate of a headword that exactly matches the reading after it (the hint), in the master
   and the user dictionary (fuzzy search is not used). They keep the order of the body converted
   alone (`Kandou` + Ctrl-J), and no new candidate is added. The romaji of the hint is not case
-  sensitive (`Kandou;Aida` is the same as `Kandou;aida`). While reselecting, Ctrl-J, Ctrl-N and
-  Ctrl-P move within the narrowed candidates, and Esc and Ctrl-G go back to the first narrowed
-  candidate.
+  sensitive (`Kandou;Aida` is the same as `Kandou;aida`). The candidate window splits the
+  narrowed candidates into pages, Ctrl-J, Ctrl-N, Ctrl-P and the label keys work within them,
+  and Esc and Ctrl-G go back to the first narrowed candidate.
 - When none stays: when no character is shared, when the hint reading has no headword in the
   dictionaries, when the hint is empty (`Kandou;`), when the romaji of the hint is unfinished
   (`Kandou;aid`), or when the hint has another hint key in it (`Kandou;ai;da`), the candidates
@@ -289,10 +310,13 @@ Editable from fcitx5's configuration tool (`fcitx5-configtool`).
 | SandS (`SandS`) | off |
 | Sticky shift key (`StickyShiftKey`) | empty (sticky shift off) |
 | Hint key (`HintKey`) | `semicolon` (`;`) |
+| Candidate selection keys (`SelectionKeys`) | `asdfjkl` (the home row `a s d f j k l`, 7 per page). `1234567890` (the digits, 10 per page) can also be chosen |
+| Candidate layout (`CandidateLayout`) | `Vertical`. `Horizontal` can also be chosen |
 
 A change to the dictionary path takes effect without restarting fcitx5. Clearing it switches
 back to the search. Changes to SandS, the sticky shift key and the hint key also take effect
-at once, without a restart.
+at once, without a restart. Changes to the candidate selection keys and the candidate layout
+take effect from the next candidate window, without a restart.
 
 ## License
 

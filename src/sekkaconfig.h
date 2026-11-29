@@ -16,8 +16,25 @@
 #include <fcitx-utils/i18n.h>
 #include <fcitx-utils/i18nstring.h>
 #include <fcitx-utils/key.h>
+#include <fcitx-utils/stringutils.h>
 
 namespace fcitx {
+
+/// The keys that pick a candidate in the candidate window (M013). The stored name of
+/// each value is the key string itself, in label order: the home row (the default,
+/// 7 candidates per page) or the digits (10 candidates per page).
+enum class SelectionKeysChoice { HomeRow, Digits };
+FCITX_CONFIG_ENUM_NAME(SelectionKeysChoice, "asdfjkl", "1234567890");
+
+/// The key string of a `SelectionKeysChoice`, as passed to
+/// `sekka_context_set_selection_keys` and shown as the candidate labels.
+inline std::string selectionKeysString(SelectionKeysChoice choice) {
+    return SelectionKeysChoiceToString(choice);
+}
+
+/// The layout of the candidate window (M013): vertical (the default) or horizontal.
+enum class CandidateLayoutChoice { Vertical, Horizontal };
+FCITX_CONFIG_ENUM_NAME_WITH_I18N(CandidateLayoutChoice, N_("Vertical"), N_("Horizontal"));
 
 /// Configuration items of the Sekka input method
 FCITX_CONFIGURATION(
@@ -64,7 +81,18 @@ FCITX_CONFIGURATION(
     /// and `>` is accepted; libsekka ignores any other key. When it equals the sticky
     /// shift key, sticky shift keeps the key and hints do not work.
     fcitx::Option<fcitx::Key> hintKey{this, "HintKey", _("Hint key"),
-                                      fcitx::Key("semicolon")};);
+                                      fcitx::Key("semicolon")};
+    /// The keys that pick a candidate in the candidate window (M013, ddskk's
+    /// skk-henkan-show-candidates-keys): each candidate is labeled with one of them and
+    /// the unmodified key commits the candidate at its position on the shown page. The
+    /// number of keys is the number of candidates on one page.
+    fcitx::Option<SelectionKeysChoice> selectionKeys{
+        this, "SelectionKeys", _("Candidate selection keys"), SelectionKeysChoice::HomeRow};
+    /// The layout of the candidate window (M013), passed as the layout hint of fcitx5's
+    /// standard candidate list.
+    fcitx::OptionWithAnnotation<CandidateLayoutChoice, CandidateLayoutChoiceI18NAnnotation>
+        candidateLayout{this, "CandidateLayout", _("Candidate layout"),
+                        CandidateLayoutChoice::Vertical};);
 
 // D-121~D-123: the v1.0 fixed default for `DictionaryPath`. Kept only as a comparison
 // target for `isLegacyDefaultDictionaryPath`/`applyLegacyDictionaryPathDefault` below -

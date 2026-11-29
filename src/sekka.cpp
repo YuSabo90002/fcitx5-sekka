@@ -310,12 +310,24 @@ void SekkaState::attachCandidateList() {
         // the same order as after `consumed` in keyEvent() (around lines 78-79 of this
         // file) keeps the output path of a click commit identical to the output path of
         // key input.
+        //
+        // M013: the labels and the page size come from the configured selection keys
+        // (the same string `applyKeyOptions` passed to libsekka), and the layout hint
+        // from `CandidateLayout`. Both are read again each time the list is built, so a
+        // changed setting applies from the next candidate window without a restart.
+        const auto &config = engine_->config();
+        const CandidateLayoutHint layout =
+            config.candidateLayout.value() == CandidateLayoutChoice::Horizontal
+                ? CandidateLayoutHint::Horizontal
+                : CandidateLayoutHint::Vertical;
         ic_.inputPanel().setCandidateList(
             std::make_unique<SekkaCandidateList>(
-                ctx_, [this] {
+                ctx_,
+                [this] {
                     checkAndCommit();
                     updatePreedit();
-                }));
+                },
+                selectionKeysString(config.selectionKeys.value()), layout));
     }
 }
 
@@ -871,6 +883,11 @@ void SekkaEngine::applyKeyOptions(SekkaContextFfi *ctx) const {
     const uint32_t hintKeysym =
         hintKey.states() == KeyStates() ? static_cast<uint32_t>(hintKey.sym()) : 0;
     sekka_context_set_hint_key(ctx, hintKeysym);
+    // M013: the candidate selection keys. Every configurable value is accepted by
+    // libsekka; the candidate window reads the same string from the configuration
+    // (`attachCandidateList`), so its labels and page size match libsekka's.
+    sekka_context_set_selection_keys(
+        ctx, selectionKeysString(config_.selectionKeys.value()).c_str());
 }
 
 void SekkaEngine::applyDictionaries(SekkaContextFfi *ctx) const {

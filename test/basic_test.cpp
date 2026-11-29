@@ -21,6 +21,7 @@ char *sekka_context_poll_output(SekkaContextFfi *ctx);
 int sekka_context_get_candidate_count(SekkaContextFfi *ctx);
 int sekka_context_get_candidate_index(SekkaContextFfi *ctx);
 int sekka_context_take_forward_key(SekkaContextFfi *ctx);
+int sekka_context_set_selection_keys(SekkaContextFfi *ctx, const char *keys);
 void sekka_free_string(char *str);
 const char *sekka_get_version(void);
 }
@@ -123,6 +124,8 @@ TEST(SekkaOperationTest, CtrlJStagesFirstCandidateInPreedit) {
 TEST(SekkaOperationTest, CtrlJRightAfterStagingEntersReselect) {
     auto *ctx = sekka_context_new();
     ASSERT_NE(ctx, nullptr);
+    // M013: one candidate per page, so the next-page key moves to the next candidate.
+    ASSERT_EQ(sekka_context_set_selection_keys(ctx, "a"), 1);
 
     sekka_context_process_key_event(ctx, 'K', 0, 0);
     sekka_context_process_key_event(ctx, 'a', 0, 0);
@@ -144,7 +147,7 @@ TEST(SekkaOperationTest, CtrlJRightAfterStagingEntersReselect) {
     char *noOutput = sekka_context_poll_output(ctx);
     EXPECT_EQ(noOutput, nullptr);
 
-    // Move to the next candidate (fcitx5 normalizes Ctrl + letter to the uppercase keysym).
+    // Move to the next page (fcitx5 normalizes Ctrl + letter to the uppercase keysym).
     consumed = sekka_context_process_key_event(ctx, 'J', 0x4, 0);
     EXPECT_EQ(consumed, 1);
     EXPECT_EQ(sekka_context_get_candidate_index(ctx), 1);
@@ -154,16 +157,20 @@ TEST(SekkaOperationTest, CtrlJRightAfterStagingEntersReselect) {
     EXPECT_STREQ(preedit, "カ");
     sekka_free_string(preedit);
 
-    // Enter only returns to the commit display state and does not commit yet (revised D-08).
+    // M013: Enter commits the selected candidate and is forwarded, like Enter on the
+    // first candidate.
     consumed = sekka_context_process_key_event(ctx, 0xFF0D, 0, 0);
     EXPECT_EQ(consumed, 1);
     EXPECT_EQ(sekka_context_get_candidate_count(ctx), 0);
 
     char *output = sekka_context_poll_output(ctx);
-    EXPECT_EQ(output, nullptr);
+    ASSERT_NE(output, nullptr);
+    EXPECT_STREQ(output, "カ");
+    sekka_free_string(output);
+    EXPECT_EQ(sekka_context_take_forward_key(ctx), 1);
     preedit = sekka_context_get_preedit(ctx);
     ASSERT_NE(preedit, nullptr);
-    EXPECT_STREQ(preedit, "カ");
+    EXPECT_STREQ(preedit, "");
     sekka_free_string(preedit);
 
     sekka_context_free(ctx);
@@ -278,7 +285,8 @@ TEST(SekkaOperationTest, OtherKeyInReselectConfirmsAndContinues) {
 
     sekka_context_trigger(ctx); // enter reselection
 
-    int consumed = sekka_context_process_key_event(ctx, 'k', 0, 0);
+    // M013: `k` is a default selection key, so a letter that is not one is used.
+    int consumed = sekka_context_process_key_event(ctx, 'g', 0, 0);
     EXPECT_EQ(consumed, 1);
 
     char *output = sekka_context_poll_output(ctx);
@@ -288,7 +296,7 @@ TEST(SekkaOperationTest, OtherKeyInReselectConfirmsAndContinues) {
 
     char *preedit = sekka_context_get_preedit(ctx);
     ASSERT_NE(preedit, nullptr);
-    EXPECT_STREQ(preedit, "k");
+    EXPECT_STREQ(preedit, "g");
     sekka_free_string(preedit);
 
     EXPECT_EQ(sekka_context_take_forward_key(ctx), 0);

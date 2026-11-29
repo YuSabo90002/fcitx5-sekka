@@ -31,6 +31,11 @@ namespace fcitx {
 /// Implements fcitx5's CandidateList, CursorMovableCandidateList and
 /// PageableCandidateList. It fetches candidates from libsekka's SekkaContextFfi and
 /// displays them.
+///
+/// M013: one page holds as many candidates as there are selection keys, each candidate
+/// is labeled with its key (`a. `, `1. ` and so on), and the page shown is the one that
+/// holds libsekka's selected candidate. Which candidate a label key or a page key picks
+/// is decided by libsekka; this list only mirrors it.
 class SekkaCandidateList : public CandidateList,
                            public CursorMovableCandidateList,
                            public PageableCandidateList {
@@ -44,10 +49,21 @@ public:
     /// injects a function object. That lets this file avoid including `sekka.h` (the
     /// definitions of `SekkaState`/`SekkaEngine`) altogether, so ctest can unit-test it
     /// without linking `sekka.cpp` (which needs `Instance`/`InputContextManager`).
+    ///
+    /// M013: the same callback also runs after a page move from the UI (`next()`,
+    /// `prev()`, `setPage()`), which moves libsekka's selection to the head of the new
+    /// page, so the preedit and the rebuilt list follow libsekka.
     using SelectCallback = std::function<void()>;
 
-    explicit SekkaCandidateList(SekkaContextFfi *ctx,
-                                SelectCallback onSelect = {});
+    /// The selection keys libsekka uses before any are set (`sekka_context_new`).
+    static constexpr const char *kDefaultSelectionKeys = "asdfjkl";
+
+    /// `selectionKeys` must be the string passed to `sekka_context_set_selection_keys`
+    /// for `ctx`; an empty string falls back to `kDefaultSelectionKeys`.
+    explicit SekkaCandidateList(
+        SekkaContextFfi *ctx, SelectCallback onSelect = {},
+        const std::string &selectionKeys = kDefaultSelectionKeys,
+        CandidateLayoutHint layout = CandidateLayoutHint::Vertical);
 
     // CandidateList
     const Text &label(int idx) const override;
@@ -79,11 +95,17 @@ private:
     /// candidates (not the position within the page).
     void selectAt(int absoluteIndex);
 
+    /// Moves libsekka's selection to the head of the page starting at `start` (a page
+    /// move from the UI) and shows that page.
+    void moveToPage(int start);
+
     SekkaContextFfi *ctx_;
     int totalSize_;
     int cursorIndex_;
     int pageStart_;
-    static constexpr int pageSize_ = 10;
+    std::string selectionKeys_;
+    int pageSize_;
+    CandidateLayoutHint layout_;
     SelectCallback onSelect_;
 
     /// Wrapper around a candidate word

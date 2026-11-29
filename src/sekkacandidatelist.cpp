@@ -29,12 +29,19 @@ void SekkaCandidateList::SekkaCandidateWord::select(
 // === SekkaCandidateList implementation ===
 
 SekkaCandidateList::SekkaCandidateList(SekkaContextFfi *ctx,
-                                       SelectCallback onSelect)
+                                       SelectCallback onSelect,
+                                       const std::string &selectionKeys,
+                                       CandidateLayoutHint layout)
     : ctx_(ctx), totalSize_(0), cursorIndex_(-1), pageStart_(0),
+      selectionKeys_(selectionKeys.empty() ? std::string(kDefaultSelectionKeys)
+                                           : selectionKeys),
+      pageSize_(static_cast<int>(selectionKeys_.size())), layout_(layout),
       onSelect_(std::move(onSelect)) {
     if (ctx_) {
         totalSize_ = sekka_context_get_candidate_count(ctx_);
-        // Line the highlight and the page up with the selection index of reselection (D-08).
+        // Line the highlight and the page up with the selection index of reselection
+        // (D-08). M013: the page shown is the one that holds the selected candidate,
+        // `(index / page size) * page size` (the interface of T001).
         cursorIndex_ = sekka_context_get_candidate_index(ctx_);
         if (cursorIndex_ >= 0) {
             pageStart_ = (cursorIndex_ / pageSize_) * pageSize_;
@@ -58,16 +65,11 @@ void SekkaCandidateList::loadCandidates() {
         return;
     }
 
-    // D-115: during reselection a digit key is not a numeric selection but the upstream
-    // behaviour of "commit the displayed candidate and insert the digit" (the "other key"
-    // handling of D-09; numeric selection is not implemented). Leaving numeric labels on
-    // would have the UI suggest an operation that does not exist, so the labels are empty.
-    // Symbol labels (・ and friends) are not used either, since they would still suggest
-    // "listed = selectable"; an empty string removes the suggestion entirely. The selected
-    // position is shown by the cursorIndex() highlight rather than by a label, and that is
-    // left unchanged.
+    // M013 (replaces D-115's empty labels): each candidate is labeled with the selection
+    // key at its position on the page, in the "key. " form of fcitx5's
+    // CommonCandidateList::setSelectionKey, since pressing that key now commits it.
     for (int i = 0; i < count; ++i) {
-        labels_.emplace_back(Text(""));
+        labels_.emplace_back(Text(std::string(1, selectionKeys_[i]) + ". "));
     }
 
     // Fetch the candidates from libsekka.
@@ -138,9 +140,7 @@ int SekkaCandidateList::cursorIndex() const {
     return cursorIndex_ - pageStart_;
 }
 
-CandidateLayoutHint SekkaCandidateList::layoutHint() const {
-    return CandidateLayoutHint::Vertical;
-}
+CandidateLayoutHint SekkaCandidateList::layoutHint() const { return layout_; }
 
 void SekkaCandidateList::prevCandidate() {
     if (cursorIndex_ > 0) {
@@ -168,17 +168,33 @@ bool SekkaCandidateList::hasNext() const {
     return pageStart_ + pageSize_ < totalSize_;
 }
 
+void SekkaCandidateList::moveToPage(int start) {
+    // M013: libsekka's selected candidate decides which page a label key picks from, so
+    // a page move from the UI (the page buttons or the scroll wheel of the candidate
+    // window) moves libsekka's selection to the head of the new page - the same place
+    // Ctrl-N/Ctrl-P select - instead of only scrolling this list. Nothing is committed.
+    if (ctx_) {
+        sekka_context_select_candidate(ctx_, start);
+    }
+    cursorIndex_ = start;
+    pageStart_ = start;
+    loadCandidates();
+    // As in selectAt(): the callback runs last and nothing touches this object after it,
+    // since it can replace the candidate list itself.
+    if (onSelect_) {
+        onSelect_();
+    }
+}
+
 void SekkaCandidateList::prev() {
     if (hasPrev()) {
-        pageStart_ -= pageSize_;
-        loadCandidates();
+        moveToPage(pageStart_ - pageSize_);
     }
 }
 
 void SekkaCandidateList::next() {
     if (hasNext()) {
-        pageStart_ += pageSize_;
-        loadCandidates();
+        moveToPage(pageStart_ + pageSize_);
     }
 }
 
@@ -196,8 +212,7 @@ int SekkaCandidateList::currentPage() const {
 void SekkaCandidateList::setPage(int page) {
     int newStart = page * pageSize_;
     if (newStart >= 0 && newStart < totalSize_) {
-        pageStart_ = newStart;
-        loadCandidates();
+        moveToPage(newStart);
     }
 }
 

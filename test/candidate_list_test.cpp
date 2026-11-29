@@ -4,10 +4,10 @@
 
 // candidate_list_test.cpp - unit tests for SekkaCandidateList (D-115/D-116)
 //
-// Pins the empty candidate labels (D-115) and the click commit (D-116,
-// select() -> selectAt()) with ctest. libsekka's C ABI is taken in by including `sekka.h`
-// directly (the discipline of `save_test.cpp:13-17`: never make a hand-written parallel
-// copy). `sekkacandidatelist.h` itself does not include `sekka.h`, so this file can be
+// Pins the candidate labels (M013, replacing the empty labels of D-115) and the click
+// commit (D-116, select() -> selectAt()) with ctest. libsekka's C ABI is taken in by
+// including `sekka.h` directly (the discipline of `save_test.cpp:13-17`: never make a
+// hand-written parallel copy). `sekkacandidatelist.h` itself does not include `sekka.h`, so this file can be
 // tested on its own without linking `sekka.cpp` (which needs
 // `Instance`/`InputContextManager`).
 
@@ -38,16 +38,16 @@ SekkaContextFfi *EnterReselectState() {
 
 } // namespace
 
-// D-115: every candidate label in the reselection state is an empty string, so the UI does
-// not suggest a numeric selection operation that does not exist.
-TEST(SekkaCandidateListTest, LabelsAreEmpty) {
+// M013 (replaces D-115's empty labels): each candidate is labeled with the default
+// selection key at its position on the page, in fcitx5's "key. " form.
+TEST(SekkaCandidateListTest, LabelsAreTheSelectionKeys) {
     auto *ctx = EnterReselectState();
     SekkaCandidateList list(ctx);
     ASSERT_GE(list.size(), 2);
+    const std::string keys = "asdfjkl";
     for (int idx = 0; idx < list.size(); ++idx) {
-        EXPECT_TRUE(list.label(idx).toString().empty())
-            << "idx=" << idx << " label=\"" << list.label(idx).toString()
-            << "\"";
+        EXPECT_EQ(list.label(idx).toString(), std::string(1, keys[idx]) + ". ")
+            << "idx=" << idx;
     }
     sekka_context_free(ctx);
 }
