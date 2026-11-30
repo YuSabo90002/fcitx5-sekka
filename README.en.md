@@ -38,7 +38,10 @@ Ctrl-J means three different things depending on the state:
 Each candidate in the candidate window is labeled with a candidate selection key (the
 `SelectionKeys` setting). The default is the home row of the keyboard, `a s d f j k l`, with 7
 candidates per page. With the digits (`1 2 3 4 5 6 7 8 9 0`) a page holds 10 candidates. When
-the candidate window opens, the first candidate of the first page is selected.
+the candidate window opens, the first candidate of the first page is selected. The exception
+is when the display was switched with Ctrl-U, Ctrl-I or Ctrl-K right after Ctrl-J placed the
+first candidate (see below): then the switched candidate is selected and the window opens on
+the page that holds it.
 
 The keys during reselection (while the candidate window is open) are:
 
