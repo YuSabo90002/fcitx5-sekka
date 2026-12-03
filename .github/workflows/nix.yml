@@ -1,0 +1,50 @@
+name: Nix
+
+# Builds the flake package (the fcitx5 addon and the master dictionary, against the libsekka
+# flake pinned in flake.nix) and pushes the result to the public Cachix cache `sekka`
+# (https://sekka.cachix.org). The existing CI workflow (ci.yml) is left as it is.
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: nix build (push to Cachix)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The libsekka tag pinned by flake.nix (and flake.lock) must be the version that
+      # CMakeLists.txt asks for (GITHUB_ACTION_BUILD_SEKKA_VERSION). Fail before building.
+      - name: Check the pinned libsekka tag
+        run: sh bin/check_libsekka_tag.sh
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      # The token is used here and nowhere else. Pull requests (forks included) never push:
+      # skipPush is true for them, and a fork gets an empty secret anyway. Pushing a store
+      # path that is already in the cache is a no-op, so a re-run does not fail.
+      - uses: cachix/cachix-action@v17
+        with:
+          name: sekka
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: ${{ github.event_name == 'pull_request' }}
+
+      - name: Build
+        run: nix build .#default --print-build-logs
+
+      - name: Check the package contents
+        run: |
+          set -eux
+          test -f result/lib/fcitx5/sekka.so
+          test -f result/share/fcitx5/addon/sekka.conf
+          test -f result/share/fcitx5/inputmethod/sekka.conf
+          # The addon refuses a writable master dictionary, so the package ships it read-only.
+          test "$(stat -c %a result/share/fcitx5/sekka/master-dict.db)" = 444
