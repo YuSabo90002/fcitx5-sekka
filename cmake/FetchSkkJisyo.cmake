@@ -29,7 +29,7 @@
 
 set(SEKKA_SKKJISYO_COMMIT "14a1df7ec8f84410f5fb006978cf00878768150a" CACHE STRING
     "Commit hash of SKK-JISYO.L inside skk-dev/dict to fetch (D-63: a fixed commit, not a branch name)")
-set(SEKKA_SKKJISYO_SHA256 "c791f578d1b4040fce282db29bc22b2cc7ea46f83e269fab2e0fa779e2967e40"
+set(SEKKA_SKKJISYO_SHA256 "c791f578d1b4040fce282db29bc22b2cc7ea46f83e269fab2e0fa779e2967e40" CACHE STRING
     "Expected SHA256 of SKK-JISYO.L (measured at the commit above; confirmed 2026-09-23)")
 set(SEKKA_SKKJISYO_URL_BASE "https://raw.githubusercontent.com/skk-dev/dict" CACHE STRING
     "Base URL to fetch SKK-JISYO.L from (/<commit>/SKK-JISYO.L is appended)")
