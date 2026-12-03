@@ -4,7 +4,7 @@
   inputs = {
     # The tag must equal "v" + the GITHUB_ACTION_BUILD_SEKKA_VERSION line of
     # CMakeLists.txt; bin/check_libsekka_tag.sh checks this in CI.
-    libsekka.url = "github:YuSabo90002/libsekka/v0.11.0";
+    libsekka.url = "github:YuSabo90002/libsekka/v0.12.0";
     # Build against the same nixpkgs as libsekka (same glibc, libstdc++ and
     # fcitx5), so the libsekka store path matches the one its own flake builds.
     nixpkgs.follows = "libsekka/nixpkgs";

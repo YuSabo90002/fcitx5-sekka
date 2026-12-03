@@ -11,7 +11,7 @@
 #   SEKKA_RELEASE      the package release, e.g. "1~ubuntu26.04" or "1.fc44"
 #   SEKKA_LIB_VERSION  the minimum libsekka version, printed by bin/sekka_version.sh
 #
-# libsekka is a dependency, never bundled: both packages would carry libsekka.so.0.11.
+# libsekka is a dependency, never bundled: both packages would carry libsekka.so.0.12.
 name: fcitx5-sekka
 arch: amd64
 platform: linux
