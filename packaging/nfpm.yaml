@@ -1,0 +1,80 @@
+# nFPM configuration for the fcitx5-sekka .deb/.rpm.
+#
+# Used by packaging/build-packages.sh only. It runs nFPM from the staging root that
+# `cmake --install` (DESTDIR) installed into, so every `src` below is relative to that root.
+# The .deb is built for Ubuntu (addon dir /usr/lib/x86_64-linux-gnu/fcitx5) and the .rpm for
+# Fedora (addon dir /usr/lib64/fcitx5), so the contents and dependencies are listed per
+# packager in `overrides` (an override's list replaces the top-level one rather than
+# extending it). The script checks that the package carries every staged file.
+# The script sets:
+#   SEKKA_VERSION      the project(fcitx5-sekka VERSION ...) of CMakeLists.txt
+#   SEKKA_RELEASE      the package release, e.g. "1~ubuntu26.04" or "1.fc44"
+#   SEKKA_LIB_VERSION  the minimum libsekka version, printed by bin/sekka_version.sh
+#
+# libsekka is a dependency, never bundled: both packages would carry libsekka.so.0.11.
+name: fcitx5-sekka
+arch: amd64
+platform: linux
+version: ${SEKKA_VERSION}
+version_schema: none
+release: ${SEKKA_RELEASE}
+section: utils
+priority: optional
+maintainer: yuta <yusabo90002@gmail.com>
+description: |-
+  Sekka modeless Japanese input method for Fcitx 5.
+  The fcitx5 addon and its master dictionary. The master dictionary is generated
+  from SKK-JISYO.L of skk-dev/dict, which is licensed under GPL-2.0-or-later; see
+  /usr/share/doc/fcitx5-sekka/LICENSE.dictionary for its source and license.
+vendor: Sekka
+homepage: https://github.com/YuSabo90002/fcitx5-sekka
+# The addon is GPL-3.0-or-later; the bundled dictionary data (SKK-JISYO.L) is GPL-2.0-or-later.
+license: GPL-3.0-or-later AND GPL-2.0-or-later
+
+overrides:
+  deb:
+    depends:
+      - libsekka (>= ${SEKKA_LIB_VERSION})
+      - libfcitx5core7
+    contents:
+      - src: usr/lib/x86_64-linux-gnu/fcitx5/sekka.so
+        dst: /usr/lib/x86_64-linux-gnu/fcitx5/sekka.so
+      - src: usr/share/fcitx5/addon/sekka.conf
+        dst: /usr/share/fcitx5/addon/sekka.conf
+      - src: usr/share/fcitx5/inputmethod/sekka.conf
+        dst: /usr/share/fcitx5/inputmethod/sekka.conf
+      - src: usr/share/fcitx5/sekka/master-dict.db
+        dst: /usr/share/fcitx5/sekka/master-dict.db
+        file_info:
+          mode: 0444
+      - src: usr/share/locale/ja/LC_MESSAGES/fcitx5-sekka.mo
+        dst: /usr/share/locale/ja/LC_MESSAGES/fcitx5-sekka.mo
+      - src: usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
+        dst: /usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
+      - src: usr/share/doc/fcitx5-sekka/LICENSE
+        dst: /usr/share/doc/fcitx5-sekka/LICENSE
+      - src: usr/share/doc/fcitx5-sekka/LICENSE.dictionary
+        dst: /usr/share/doc/fcitx5-sekka/LICENSE.dictionary
+  rpm:
+    depends:
+      - libsekka >= ${SEKKA_LIB_VERSION}
+      - libFcitx5Core.so.7()(64bit)
+    contents:
+      - src: usr/lib64/fcitx5/sekka.so
+        dst: /usr/lib64/fcitx5/sekka.so
+      - src: usr/share/fcitx5/addon/sekka.conf
+        dst: /usr/share/fcitx5/addon/sekka.conf
+      - src: usr/share/fcitx5/inputmethod/sekka.conf
+        dst: /usr/share/fcitx5/inputmethod/sekka.conf
+      - src: usr/share/fcitx5/sekka/master-dict.db
+        dst: /usr/share/fcitx5/sekka/master-dict.db
+        file_info:
+          mode: 0444
+      - src: usr/share/locale/ja/LC_MESSAGES/fcitx5-sekka.mo
+        dst: /usr/share/locale/ja/LC_MESSAGES/fcitx5-sekka.mo
+      - src: usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
+        dst: /usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
+      - src: usr/share/doc/fcitx5-sekka/LICENSE
+        dst: /usr/share/doc/fcitx5-sekka/LICENSE
+      - src: usr/share/doc/fcitx5-sekka/LICENSE.dictionary
+        dst: /usr/share/doc/fcitx5-sekka/LICENSE.dictionary
