@@ -18,8 +18,12 @@
 # packaging/LICENSE.dictionary (the source and license of the dictionary data). It writes
 # exactly one file into <out-dir>:
 #
-#   fcitx5-sekka_<version>-1~ubuntu26.04_amd64.deb   on Ubuntu 26.04
+#   fcitx5-sekka_<version>-1.ubuntu26.04_amd64.deb   on Ubuntu 26.04
 #   fcitx5-sekka-<version>-1.fc<NN>.x86_64.rpm       on Fedora <NN> (44 or 45)
+#
+# The release inside the .deb stays 1~ubuntu26.04 (the tilde keeps dpkg's version order),
+# but the file name uses a dot: GitHub replaces a tilde in a release asset name with a dot,
+# so a dotted name keeps the asset, SHA256SUMS and the documentation in agreement.
 #
 # <version> is project(fcitx5-sekka VERSION ...) of CMakeLists.txt; the minimum libsekka
 # version the package depends on is printed by bin/sekka_version.sh. Neither source tree is
@@ -188,17 +192,20 @@ test -f "$stage$libdir/fcitx5/sekka.so"
 # (6) Package. nFPM reads the staged files relative to the staging root.
 mkdir -p "$out_dir"
 out_dir=$(cd "$out_dir" && pwd)
+if [ "$format" = deb ]; then
+  # nFPM's default name would carry the release's tilde; name the file explicitly instead.
+  package="$out_dir/fcitx5-sekka_${version}-${release/\~/.}_amd64.deb"
+  target="$package"
+else
+  package="$out_dir/fcitx5-sekka-${version}-${release}.x86_64.rpm"
+  target="$out_dir/"
+fi
 (
   cd "$stage"
   SEKKA_VERSION="$version" SEKKA_RELEASE="$release" SEKKA_LIB_VERSION="$lib_version" \
-    nfpm package --config "$src_dir/packaging/nfpm.yaml" --packager "$format" --target "$out_dir/"
+    nfpm package --config "$src_dir/packaging/nfpm.yaml" --packager "$format" --target "$target"
 )
 
-if [ "$format" = deb ]; then
-  package="$out_dir/fcitx5-sekka_${version}-${release}_amd64.deb"
-else
-  package="$out_dir/fcitx5-sekka-${version}-${release}.x86_64.rpm"
-fi
 if [ ! -f "$package" ]; then
   echo "build-packages.sh: expected package $package was not written" >&2
   exit 1

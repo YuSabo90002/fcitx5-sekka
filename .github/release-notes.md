@@ -6,14 +6,14 @@ The attached packages are built for x86_64 only, each inside the official contai
 
 | Distribution | Package |
 |---|---|
-| Ubuntu 26.04 LTS | `fcitx5-sekka_<version>-1~ubuntu26.04_amd64.deb` |
+| Ubuntu 26.04 LTS | `fcitx5-sekka_<version>-1.ubuntu26.04_amd64.deb` |
 | Fedora 44 | `fcitx5-sekka-<version>-1.fc44.x86_64.rpm` |
 | Fedora 45 | `fcitx5-sekka-<version>-1.fc45.x86_64.rpm` |
 
 Each package depends on the libsekka package of the same release. Download it from the libsekka Releases (https://github.com/YuSabo90002/libsekka/releases) and install both together, for example:
 
 ```sh
-sudo apt install ./libsekka_<version>-1~ubuntu26.04_amd64.deb ./fcitx5-sekka_<version>-1~ubuntu26.04_amd64.deb   # Ubuntu 26.04 LTS
+sudo apt install ./libsekka_<version>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<version>-1.ubuntu26.04_amd64.deb   # Ubuntu 26.04 LTS
 sudo dnf install ./libsekka-<version>-1.fc44.x86_64.rpm ./fcitx5-sekka-<version>-1.fc44.x86_64.rpm                # Fedora 44
 ```
 

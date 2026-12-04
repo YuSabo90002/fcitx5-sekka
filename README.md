@@ -279,7 +279,7 @@ nix.settings.trusted-public-keys = [ "<https://sekka.cachix.org に出ている�
 
 | ディストリ | libsekka（[Releases](https://github.com/YuSabo90002/libsekka/releases)） | fcitx5-sekka（[Releases](https://github.com/YuSabo90002/fcitx5-sekka/releases)） |
 |---|---|---|
-| Ubuntu 26.04 LTS | `libsekka_<版>-1~ubuntu26.04_amd64.deb` | `fcitx5-sekka_<版>-1~ubuntu26.04_amd64.deb` |
+| Ubuntu 26.04 LTS | `libsekka_<版>-1.ubuntu26.04_amd64.deb` | `fcitx5-sekka_<版>-1.ubuntu26.04_amd64.deb` |
 | Fedora 44 | `libsekka-<版>-1.fc44.x86_64.rpm` | `fcitx5-sekka-<版>-1.fc44.x86_64.rpm` |
 | Fedora 45 | `libsekka-<版>-1.fc45.x86_64.rpm` | `fcitx5-sekka-<版>-1.fc45.x86_64.rpm` |
 
@@ -296,7 +296,7 @@ sha256sum -c --ignore-missing SHA256SUMS
 確かめたら2つを一緒に入れる（Fedora 45 では `fc44` を `fc45` に読み替える）。
 
 ```sh
-sudo apt install ./libsekka_<版>-1~ubuntu26.04_amd64.deb ./fcitx5-sekka_<版>-1~ubuntu26.04_amd64.deb
+sudo apt install ./libsekka_<版>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<版>-1.ubuntu26.04_amd64.deb
 ```
 
 ```sh
