@@ -28,16 +28,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796340874,
-        "narHash": "sha256-f15Z/zLDGD9lsbci4vDAec++jJOf6LpuVRqK6KvyM3c=",
+        "lastModified": 1796558106,
+        "narHash": "sha256-lMrj49BDWDntWTUBeJt/2/Ysa2dDdvQIUiUX4UvxALc=",
         "owner": "YuSabo90002",
         "repo": "libsekka",
-        "rev": "e6c8133798c71025a2e0ff1ea0a75669593b1a2d",
+        "rev": "0fa5c3a97b3ad67dbfa9149e98476af2839e600a",
         "type": "github"
       },
       "original": {
         "owner": "YuSabo90002",
-        "ref": "v0.12.0",
+        "ref": "v0.12.1",
         "repo": "libsekka",
         "type": "github"
       }
