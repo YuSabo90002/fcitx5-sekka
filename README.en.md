@@ -56,7 +56,10 @@ The keys during reselection (while the candidate window is open) are:
 | Ctrl-A, Ctrl-U, Ctrl-I, Ctrl-K, Ctrl-L, Ctrl-E | switch to the kanji, hiragana, katakana, katakana, half-width alphabet or full-width alphabet candidate |
 | Ctrl-R | start word registration (see below) |
 
-Any key not in the table commits the selected candidate first and is then handled. Space and
+Any key not in the table commits the selected candidate first and is then handled. The
+exception is the hint key (the `HintKey` option, `;` by default): when the body can take a
+hint, it commits nothing, closes the candidate window and adds the hint key to the original
+romaji (a hint after conversion, see "Narrowing the candidates with a hint" below). Space and
 `q` are not special keys either: Space commits the selected candidate with a space appended
 (`Kanji` Ctrl-J Ctrl-J Space → "漢字 "), and `q` commits the selected candidate and becomes the
 romaji of the next input (unlike upstream Sekka, where Space is the next candidate and `q`
@@ -191,12 +194,14 @@ nothing (the same as `;` + C-h in the original Sekka). When the focus moves, the
 
 As with SKK's hint conversion (ddskk's skk-hint), the candidates can be narrowed with another
 reading. After the romaji of the reading to convert, type the hint key (the `HintKey` option,
-`;` by default) and another reading, then press Ctrl-J.
+`;` by default) and another reading, then press Ctrl-J. The hint key also narrows after Ctrl-J
+has converted (while the first candidate is shown and during reselection).
 
 | Keys | Result |
 |---|---|
 | `Kandou;aida` + Ctrl-J | 間道 (of the candidates of かんどう, those that have a character of a candidate of あいだ, such as 間) |
 | `Wa;heiwa` + Ctrl-J | 和 (of the candidates of わ, those that have 平 or 和, the characters of 平和, the candidate of へいわ) |
+| `Kandou` Ctrl-J `;aida` Ctrl-J | 間道 (narrowed after seeing 感動; the same candidates as `Kandou;aida` + Ctrl-J) |
 
 - The candidates that stay: of the candidates of the reading before the first hint key (the
   body), only those that have at least one character (any character, kana included) found in a
@@ -227,6 +232,35 @@ reading. After the romaji of the reading to convert, type the hint key (the `Hin
   narrowing does not work. When it is the same key as `StickyShiftKey`, sticky shift comes first
   and narrowing does not work (to use both, give them different keys; for example, set
   `HintKey` to `colon` (`:`)).
+- A hint after conversion: when the hint key is pressed after Ctrl-J has placed the first
+  candidate (`Kandou` Ctrl-J → 感動) or during reselection (while the candidate window is open),
+  the shown word (the selected candidate) is not committed; the candidate window closes and the
+  input goes back to the original romaji with the hint key added (`Kandou;`). Typing the hint
+  reading and pressing Ctrl-J then gives the same candidates as typing it before conversion
+  (`Kandou;aida` + Ctrl-J), so `Kandou` Ctrl-J `;aida` Ctrl-J gives 間道. The same holds after
+  moving to another page during reselection, while the second or a later candidate is
+  selected, and after switching the display with Ctrl-U, Ctrl-I or Ctrl-K right after Ctrl-J;
+  letters after the hint key do not act as labels but are romaji. For a body after a `/`
+  separator (`Linux/Nihongo` Ctrl-J), the committed `Linux` is not brought back; the hint key is
+  added to the remaining `/Nihongo`. When none stays, and the display, guide, learning and
+  Ctrl-R reading, it works as when typed before conversion ("When none stays" and "Display and
+  readings" above).
+- Canceling a hint after conversion: while typing after the hint key (`Kandou;ai`), Esc and
+  Ctrl-G go back to the display before the hint key was pressed (感動 from the first candidate,
+  感動, the first candidate before reselection started, from reselection, and the switched
+  display such as カンドウ after Ctrl-U, Ctrl-I or Ctrl-K). Nothing is committed and Esc is not
+  passed to the application. Esc after going back works as Esc on the shown first candidate.
+  BackSpace deletes one character at a time (`Kandou;ai` → `Kandou;a` → `Kandou;` → `Kandou`);
+  once the hint key is deleted, the way back is forgotten, and Esc commits `Kandou` as it is and
+  passes Esc to the application, as while typing romaji.
+- Where a hint after conversion works, and focus: only after converting a body that can take a
+  hint ("Where it works" above). After Ctrl-J has converted an input that starts with a
+  lowercase letter (`kandou`), has okurigana (`OkonaU`) or is a suffix (`Nihon` Ctrl-J
+  `>teki`), and when the hint key is the same key as `StickyShiftKey`, the hint key commits the
+  shown word first and is then handled, as before. If the input method is switched or the
+  application resets the input while typing after the hint key, the display before the hint key
+  was pressed (感動) is committed (`Kandou;ai` is not). When focus moves to another application,
+  nothing is committed, as with the shown first candidate.
 
 ## Installation
 
