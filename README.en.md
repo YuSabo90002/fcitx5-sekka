@@ -56,14 +56,16 @@ The keys during reselection (while the candidate window is open) are:
 | Ctrl-A, Ctrl-U, Ctrl-I, Ctrl-K, Ctrl-L, Ctrl-E | switch to the kanji, hiragana, katakana, katakana, half-width alphabet or full-width alphabet candidate |
 | Ctrl-R | start word registration (see below) |
 
-Any key not in the table commits the selected candidate first and is then handled. The
-exception is the hint key (the `HintKey` option, `;` by default): when the body can take a
-hint, it commits nothing, closes the candidate window and adds the hint key to the original
-romaji (a hint after conversion, see "Narrowing the candidates with a hint" below). Space and
+Any key not in the table commits the selected candidate first and is then handled. Space and
 `q` are not special keys either: Space commits the selected candidate with a space appended
 (`Kanji` Ctrl-J Ctrl-J Space → "漢字 "), and `q` commits the selected candidate and becomes the
 romaji of the next input (unlike upstream Sekka, where Space is the next candidate and `q`
 cancels). A candidate can also be committed by clicking it.
+
+The exception to keys not in the table is the hint key (the `HintKey` option, `;` by default):
+when the body can take a hint, it commits nothing, closes the candidate window and adds the
+hint key to the original romaji (a hint after conversion, see "Narrowing the candidates with a
+hint" below).
 
 The label keys are only unmodified lowercase letters and digits. An uppercase letter (made by
 Shift, SandS or sticky shift) and a key not used as a label (a digit or another letter with the
@@ -194,8 +196,9 @@ nothing (the same as `;` + C-h in the original Sekka). When the focus moves, the
 
 As with SKK's hint conversion (ddskk's skk-hint), the candidates can be narrowed with another
 reading. After the romaji of the reading to convert, type the hint key (the `HintKey` option,
-`;` by default) and another reading, then press Ctrl-J. The hint key also narrows after Ctrl-J
-has converted (while the first candidate is shown and during reselection).
+`;` by default) and another reading, then press Ctrl-J.
+The hint key also narrows after Ctrl-J has converted (while the first candidate is shown and
+during reselection).
 
 | Keys | Result |
 |---|---|
