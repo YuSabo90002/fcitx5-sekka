@@ -358,12 +358,24 @@ whose fcitx5 is 5.1.13 or later.
 
 | Distribution | libsekka ([Releases](https://github.com/YuSabo90002/libsekka/releases)) | fcitx5-sekka ([Releases](https://github.com/YuSabo90002/fcitx5-sekka/releases)) |
 |---|---|---|
-| Ubuntu 26.04 LTS | `libsekka_<version>-1.ubuntu26.04_amd64.deb` | `fcitx5-sekka_<version>-1.ubuntu26.04_amd64.deb` |
-| Fedora 44 | `libsekka-<version>-1.fc44.x86_64.rpm` | `fcitx5-sekka-<version>-1.fc44.x86_64.rpm` |
-| Fedora 45 | `libsekka-<version>-1.fc45.x86_64.rpm` | `fcitx5-sekka-<version>-1.fc45.x86_64.rpm` |
+| Ubuntu 26.04 LTS | `libsekka_<libsekka-version>-1.ubuntu26.04_amd64.deb` | `fcitx5-sekka_<fcitx5-sekka-version>-1.ubuntu26.04_amd64.deb` |
+| Fedora 44 | `libsekka-<libsekka-version>-1.fc44.x86_64.rpm` | `fcitx5-sekka-<fcitx5-sekka-version>-1.fc44.x86_64.rpm` |
+| Fedora 45 | `libsekka-<libsekka-version>-1.fc45.x86_64.rpm` | `fcitx5-sekka-<fcitx5-sekka-version>-1.fc45.x86_64.rpm` |
 
-The fcitx5-sekka package depends on the libsekka package of the same release, so download the
-package for your release from both Releases. Each Release also has `SHA256SUMS`, the SHA256 of
+The version numbers of libsekka and fcitx5-sekka are separate and do not always match. The
+fcitx5-sekka package depends on the libsekka package of the version it requires, or a later
+version within the same minor version (for example, fcitx5-sekka `0.13.0` requires libsekka
+`0.13.0` or later and earlier than `0.14`). Download the package for your release from the
+fcitx5-sekka Releases, check the libsekka version it requires in its dependencies, and then
+download a libsekka package of a version in that range (usually the newest one in the range)
+from the libsekka Releases.
+
+```sh
+dpkg-deb -f ./fcitx5-sekka_<fcitx5-sekka-version>-1.ubuntu26.04_amd64.deb Depends
+rpm -qpR ./fcitx5-sekka-<fcitx5-sekka-version>-1.fc44.x86_64.rpm | grep libsekka
+```
+
+apt and dnf refuse to install a libsekka outside that range together with it. Each Release also has `SHA256SUMS`, the SHA256 of
 every attached package in the `sha256sum` format. The packages are not signed and are not
 served from a package repository, so check them before installing, in the directory you
 downloaded them to (the `SHA256SUMS` of the two Releases have the same name, so download them to
@@ -376,18 +388,20 @@ sha256sum -c --ignore-missing SHA256SUMS
 Then install the two together (on Fedora 45, read `fc44` as `fc45`):
 
 ```sh
-sudo apt install ./libsekka_<version>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<version>-1.ubuntu26.04_amd64.deb
+sudo apt install ./libsekka_<libsekka-version>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<fcitx5-sekka-version>-1.ubuntu26.04_amd64.deb
 ```
 
 ```sh
-sudo dnf install ./libsekka-<version>-1.fc44.x86_64.rpm ./fcitx5-sekka-<version>-1.fc44.x86_64.rpm
+sudo dnf install ./libsekka-<libsekka-version>-1.fc44.x86_64.rpm ./fcitx5-sekka-<fcitx5-sekka-version>-1.fc44.x86_64.rpm
 ```
 
 After installing, restart fcitx5 and add Sekka in the fcitx5 configuration. The dictionary is
 installed at `/usr/share/fcitx5/sekka/master-dict.db`, and its source and license at
 `/usr/share/doc/fcitx5-sekka/LICENSE.dictionary`. The packages are not served from a
 repository, so new versions are not delivered automatically. To update, download the packages
-from the new Release and install them the same way.
+from the new Release and install them the same way (check the libsekka version the new
+fcitx5-sekka requires as well). When libsekka releases a newer version within the same minor
+version (a patch version), you may replace libsekka alone.
 
 ### Releases without a package
 

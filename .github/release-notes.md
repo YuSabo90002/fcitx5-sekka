@@ -6,15 +6,22 @@ The attached packages are built for x86_64 only, each inside the official contai
 
 | Distribution | Package |
 |---|---|
-| Ubuntu 26.04 LTS | `fcitx5-sekka_<version>-1.ubuntu26.04_amd64.deb` |
-| Fedora 44 | `fcitx5-sekka-<version>-1.fc44.x86_64.rpm` |
-| Fedora 45 | `fcitx5-sekka-<version>-1.fc45.x86_64.rpm` |
+| Ubuntu 26.04 LTS | `fcitx5-sekka_<fcitx5-sekka-version>-1.ubuntu26.04_amd64.deb` |
+| Fedora 44 | `fcitx5-sekka-<fcitx5-sekka-version>-1.fc44.x86_64.rpm` |
+| Fedora 45 | `fcitx5-sekka-<fcitx5-sekka-version>-1.fc45.x86_64.rpm` |
 
-Each package depends on the libsekka package of the same release. Download it from the libsekka Releases (https://github.com/YuSabo90002/libsekka/releases) and install both together, for example:
+Each package depends on the libsekka package of the version this fcitx5-sekka requires, or a later version within the same minor version (for example, fcitx5-sekka 0.13.0 requires libsekka 0.13.0 or later and earlier than 0.14). The version numbers of libsekka and fcitx5-sekka are separate and do not always match. Check the required range in the package dependencies:
 
 ```sh
-sudo apt install ./libsekka_<version>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<version>-1.ubuntu26.04_amd64.deb   # Ubuntu 26.04 LTS
-sudo dnf install ./libsekka-<version>-1.fc44.x86_64.rpm ./fcitx5-sekka-<version>-1.fc44.x86_64.rpm                # Fedora 44
+dpkg-deb -f ./fcitx5-sekka_<fcitx5-sekka-version>-1.ubuntu26.04_amd64.deb Depends   # Ubuntu 26.04 LTS
+rpm -qpR ./fcitx5-sekka-<fcitx5-sekka-version>-1.fc44.x86_64.rpm | grep libsekka    # Fedora 44
+```
+
+Download a libsekka package of a version in that range (usually the newest one in the range) from the libsekka Releases (https://github.com/YuSabo90002/libsekka/releases) and install both together; apt and dnf refuse a libsekka outside the range. For example:
+
+```sh
+sudo apt install ./libsekka_<libsekka-version>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<fcitx5-sekka-version>-1.ubuntu26.04_amd64.deb   # Ubuntu 26.04 LTS
+sudo dnf install ./libsekka-<libsekka-version>-1.fc44.x86_64.rpm ./fcitx5-sekka-<fcitx5-sekka-version>-1.fc44.x86_64.rpm                # Fedora 44
 ```
 
 Then restart fcitx5 and add Sekka in the fcitx5 configuration.

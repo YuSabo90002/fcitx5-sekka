@@ -306,12 +306,22 @@ nix.settings.trusted-public-keys = [ "<https://sekka.cachix.org に出ている�
 
 | ディストリ | libsekka（[Releases](https://github.com/YuSabo90002/libsekka/releases)） | fcitx5-sekka（[Releases](https://github.com/YuSabo90002/fcitx5-sekka/releases)） |
 |---|---|---|
-| Ubuntu 26.04 LTS | `libsekka_<版>-1.ubuntu26.04_amd64.deb` | `fcitx5-sekka_<版>-1.ubuntu26.04_amd64.deb` |
-| Fedora 44 | `libsekka-<版>-1.fc44.x86_64.rpm` | `fcitx5-sekka-<版>-1.fc44.x86_64.rpm` |
-| Fedora 45 | `libsekka-<版>-1.fc45.x86_64.rpm` | `fcitx5-sekka-<版>-1.fc45.x86_64.rpm` |
+| Ubuntu 26.04 LTS | `libsekka_<libsekka の版>-1.ubuntu26.04_amd64.deb` | `fcitx5-sekka_<fcitx5-sekka の版>-1.ubuntu26.04_amd64.deb` |
+| Fedora 44 | `libsekka-<libsekka の版>-1.fc44.x86_64.rpm` | `fcitx5-sekka-<fcitx5-sekka の版>-1.fc44.x86_64.rpm` |
+| Fedora 45 | `libsekka-<libsekka の版>-1.fc45.x86_64.rpm` | `fcitx5-sekka-<fcitx5-sekka の版>-1.fc45.x86_64.rpm` |
 
-fcitx5-sekka のパッケージは同じ版の libsekka のパッケージに依存するので、両方の Release から
-自分の版のパッケージを1つずつ取る。各 Release には、添付したパッケージすべての SHA256 を
+libsekka と fcitx5-sekka の版の番号は別々で、そろっているとは限らない。fcitx5-sekka のパッケージは、
+それが求める版の libsekka（同じマイナー版の中でそれ以上）のパッケージに依存する（例: fcitx5-sekka
+`0.13.0` は libsekka `0.13.0` 以上 `0.14` 未満を求める）。fcitx5-sekka の Release から自分の版の
+パッケージを取り、求める libsekka の版をその依存で確かめてから、libsekka の Release からその範囲の
+版（ふつうは範囲の中で一番新しい版）のパッケージを取る。
+
+```sh
+dpkg-deb -f ./fcitx5-sekka_<fcitx5-sekka の版>-1.ubuntu26.04_amd64.deb Depends
+rpm -qpR ./fcitx5-sekka-<fcitx5-sekka の版>-1.fc44.x86_64.rpm | grep libsekka
+```
+
+範囲の外の libsekka を一緒に入れようとすると apt・dnf が拒む。各 Release には、添付したパッケージすべての SHA256 を
 `sha256sum` の形式で並べた `SHA256SUMS` も付いている。パッケージは署名しておらず、パッケージの
 リポジトリからも配っていないので、入れる前にパッケージを取ったディレクトリで確かめる（2つの
 Release の `SHA256SUMS` は同じ名前なので、別のディレクトリに取るか、片方を確かめてから次を取る）。
@@ -323,17 +333,19 @@ sha256sum -c --ignore-missing SHA256SUMS
 確かめたら2つを一緒に入れる（Fedora 45 では `fc44` を `fc45` に読み替える）。
 
 ```sh
-sudo apt install ./libsekka_<版>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<版>-1.ubuntu26.04_amd64.deb
+sudo apt install ./libsekka_<libsekka の版>-1.ubuntu26.04_amd64.deb ./fcitx5-sekka_<fcitx5-sekka の版>-1.ubuntu26.04_amd64.deb
 ```
 
 ```sh
-sudo dnf install ./libsekka-<版>-1.fc44.x86_64.rpm ./fcitx5-sekka-<版>-1.fc44.x86_64.rpm
+sudo dnf install ./libsekka-<libsekka の版>-1.fc44.x86_64.rpm ./fcitx5-sekka-<fcitx5-sekka の版>-1.fc44.x86_64.rpm
 ```
 
 入れたら fcitx5 を再起動し、fcitx5 の設定で Sekka を足す。辞書は
 `/usr/share/fcitx5/sekka/master-dict.db` に入り、その出典とライセンスは
 `/usr/share/doc/fcitx5-sekka/LICENSE.dictionary` に入る。リポジトリから配っていないので、
-新しい版は自動では届かない。更新するときは新しい Release から取り直して同じように入れる。
+新しい版は自動では届かない。更新するときは新しい Release から取り直して同じように入れる
+（新しい fcitx5-sekka が求める libsekka の版も確かめる）。libsekka が同じマイナー版の中の新しい版
+（パッチ版）を出したときは、libsekka だけを入れ替えてよい。
 
 ### パッケージの無い版
 
