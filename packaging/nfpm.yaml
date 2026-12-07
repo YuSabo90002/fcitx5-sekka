@@ -10,8 +10,10 @@
 #   SEKKA_VERSION      the project(fcitx5-sekka VERSION ...) of CMakeLists.txt
 #   SEKKA_RELEASE      the package release, e.g. "1~ubuntu26.04" or "1.fc44"
 #   SEKKA_LIB_VERSION  the minimum libsekka version, printed by bin/sekka_version.sh
+#   SEKKA_LIB_UPPER    the exclusive upper bound, printed by bin/sekka_version.sh --upper-bound
+#                      (the next libsekka version with another SONAME, e.g. 0.14 for 0.13.0)
 #
-# libsekka is a dependency, never bundled: both packages would carry libsekka.so.0.12.
+# libsekka is a dependency, never bundled: both packages would carry libsekka.so.0.13.
 name: fcitx5-sekka
 arch: amd64
 platform: linux
@@ -35,6 +37,7 @@ overrides:
   deb:
     depends:
       - libsekka (>= ${SEKKA_LIB_VERSION})
+      - libsekka (<< ${SEKKA_LIB_UPPER})
       - libfcitx5core7
     contents:
       - src: usr/lib/x86_64-linux-gnu/fcitx5/sekka.so
@@ -58,6 +61,7 @@ overrides:
   rpm:
     depends:
       - libsekka >= ${SEKKA_LIB_VERSION}
+      - libsekka < ${SEKKA_LIB_UPPER}
       - libFcitx5Core.so.7()(64bit)
     contents:
       - src: usr/lib64/fcitx5/sekka.so

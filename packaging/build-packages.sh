@@ -26,8 +26,9 @@
 # so a dotted name keeps the asset, SHA256SUMS and the documentation in agreement.
 #
 # <version> is project(fcitx5-sekka VERSION ...) of CMakeLists.txt; the minimum libsekka
-# version the package depends on is printed by bin/sekka_version.sh. Neither source tree is
-# written to: cargo and CMake build into a scratch directory.
+# version the package depends on is printed by bin/sekka_version.sh, and the exclusive upper
+# bound (the next version with another SONAME) by bin/sekka_version.sh --upper-bound. Neither
+# source tree is written to: cargo and CMake build into a scratch directory.
 set -euo pipefail
 
 usage() {
@@ -91,12 +92,13 @@ esac
 # The package version and the libsekka version it needs, from the sources.
 version=$(sed -n 's/^project(fcitx5-sekka VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt)
 lib_version=$(sh bin/sekka_version.sh)
-if [ -z "$version" ] || [ -z "$lib_version" ]; then
+lib_upper=$(sh bin/sekka_version.sh --upper-bound)
+if [ -z "$version" ] || [ -z "$lib_version" ] || [ -z "$lib_upper" ]; then
   echo "build-packages.sh: could not read the versions from CMakeLists.txt" >&2
   exit 1
 fi
-echo "build-packages.sh: fcitx5-sekka $version-$release ($format, libsekka >= $lib_version)" \
-  "for $ID $VERSION_ID"
+echo "build-packages.sh: fcitx5-sekka $version-$release ($format," \
+  "libsekka >= $lib_version, < $lib_upper) for $ID $VERSION_ID"
 
 # (1) Build dependencies from the distribution, including its fcitx5 (5.1.13 or later).
 if [ "$format" = deb ]; then
@@ -203,6 +205,7 @@ fi
 (
   cd "$stage"
   SEKKA_VERSION="$version" SEKKA_RELEASE="$release" SEKKA_LIB_VERSION="$lib_version" \
+    SEKKA_LIB_UPPER="$lib_upper" \
     nfpm package --config "$src_dir/packaging/nfpm.yaml" --packager "$format" --target "$target"
 )
 
