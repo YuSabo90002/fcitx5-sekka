@@ -22,6 +22,15 @@ void sekka_context_select_candidate(SekkaContextFfi *ctx, int index);
 void sekka_context_confirm_candidate(SekkaContextFfi *ctx);
 int sekka_context_get_candidate_index(SekkaContextFfi *ctx);
 void sekka_free_candidate_list(char **candidates, int count);
+void sekka_free_string(char *str);
+int sekka_context_get_page_start(SekkaContextFfi *ctx);
+int sekka_context_get_page_candidate_count(SekkaContextFfi *ctx);
+int sekka_context_get_page_count(SekkaContextFfi *ctx);
+int sekka_context_get_current_page(SekkaContextFfi *ctx);
+char *sekka_context_get_page_label(SekkaContextFfi *ctx, int position);
+int sekka_context_next_page(SekkaContextFfi *ctx);
+int sekka_context_prev_page(SekkaContextFfi *ctx);
+int sekka_context_select_page(SekkaContextFfi *ctx, int page);
 }
 
 namespace fcitx {
@@ -32,10 +41,9 @@ namespace fcitx {
 /// PageableCandidateList. It fetches candidates from libsekka's SekkaContextFfi and
 /// displays them.
 ///
-/// M013: one page holds as many candidates as there are selection keys, each candidate
-/// is labeled with its key (`a. `, `1. ` and so on), and the page shown is the one that
-/// holds libsekka's selected candidate. Which candidate a label key or a page key picks
-/// is decided by libsekka; this list only mirrors it.
+/// M013/M024: the page shown, its candidates, their labels (`a. `, `1. ` and so on) and
+/// the page moves of the UI all come from libsekka's page functions; this list holds no
+/// page arithmetic of its own and only mirrors what libsekka returns.
 class SekkaCandidateList : public CandidateList,
                            public CursorMovableCandidateList,
                            public PageableCandidateList {
@@ -55,14 +63,10 @@ public:
     /// page, so the preedit and the rebuilt list follow libsekka.
     using SelectCallback = std::function<void()>;
 
-    /// The selection keys libsekka uses before any are set (`sekka_context_new`).
-    static constexpr const char *kDefaultSelectionKeys = "asdfjkl";
-
-    /// `selectionKeys` must be the string passed to `sekka_context_set_selection_keys`
-    /// for `ctx`; an empty string falls back to `kDefaultSelectionKeys`.
+    /// The list is a snapshot of libsekka's candidate window page when it is built (and
+    /// again after a page or cursor move made through it).
     explicit SekkaCandidateList(
         SekkaContextFfi *ctx, SelectCallback onSelect = {},
-        const std::string &selectionKeys = kDefaultSelectionKeys,
         CandidateLayoutHint layout = CandidateLayoutHint::Vertical);
 
     // CandidateList
@@ -88,23 +92,27 @@ public:
     void setPage(int page) override;
 
 private:
-    /// Loads the candidates of the current page
+    /// Reads the page of libsekka's candidate window - its head, candidates, labels,
+    /// page count and current page - and the selected candidate.
     void loadCandidates();
 
     /// Performs a click commit. `absoluteIndex` is the absolute position among all
     /// candidates (not the position within the page).
     void selectAt(int absoluteIndex);
 
-    /// Moves libsekka's selection to the head of the page starting at `start` (a page
-    /// move from the UI) and shows that page.
-    void moveToPage(int start);
+    /// Shows the page libsekka now holds and runs the callback, after a page or cursor
+    /// move from the UI has changed libsekka's selection. Does nothing when `moved` is
+    /// false (libsekka changed nothing).
+    void afterMove(bool moved);
 
     SekkaContextFfi *ctx_;
-    int totalSize_;
-    int cursorIndex_;
-    int pageStart_;
-    std::string selectionKeys_;
-    int pageSize_;
+    /// libsekka's selected candidate (absolute index), -1 when none.
+    int selectedIndex_ = -1;
+    /// The absolute index of the first candidate on the page, as libsekka returned it.
+    int pageHead_ = 0;
+    /// The page count and the current page, as libsekka returned them.
+    int pageCount_ = 0;
+    int currentPage_ = 0;
     CandidateLayoutHint layout_;
     SelectCallback onSelect_;
 

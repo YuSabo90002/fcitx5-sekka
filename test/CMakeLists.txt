@@ -14,6 +14,7 @@ add_executable(sekka_test
     key_options_test.cpp
     hint_key_test.cpp
     selection_keys_test.cpp
+    frontend_abi_test.cpp
     ${CMAKE_SOURCE_DIR}/src/sekkacandidatelist.cpp
     ${CMAKE_SOURCE_DIR}/src/sekkadictpath.cpp
 )

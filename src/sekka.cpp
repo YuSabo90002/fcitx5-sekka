@@ -80,18 +80,13 @@ void SekkaState::keyEvent(KeyEvent &event) {
         return;
     }
 
-    // M010: releases are passed to libsekka too (SandS needs the release of Space).
+    // Releases are passed to libsekka too (SandS needs the release of Space, M010).
     // With SandS and sticky shift both off, libsekka returns 0 for every release and
     // changes nothing, so a release then reaches the application exactly as before.
+    // A lone modifier key, pressed or released, is likewise left alone by libsekka.
     const bool isRelease = event.isRelease();
 
     auto key = event.key();
-
-    // A lone modifier key press is not even passed to libsekka (libsekka would also
-    // return 0, but it is simply not passed at all; D-03).
-    if (key.isModifier()) {
-        return;
-    }
 
     uint32_t keysym = key.sym();
     uint32_t modifiers = 0;
@@ -125,49 +120,16 @@ void SekkaState::keyEvent(KeyEvent &event) {
         keysym = event.rawKey().sym();
     }
 
-    // D-108/D-111: the trigger key decision happens here (after the early return for
-    // isModifier() and before anything is passed to libsekka). The trigger is checked
-    // first, so assigning TriggerKey to an ordinary key that would otherwise land in the
-    // romaji buffer (`space` on its own, say) is not rejected and does work as the trigger
-    // (D-111). Keys that do not match flow to `sekka_context_process_key_event` as before.
-    // That else branch is the one existing call path, and neither the signature nor the way
-    // `sekka_context_process_key_event` is called changes (D-110).
-    //
-    // `normalize()` on both sides (a mandatory pre-step, discovered while debugging on a
-    // real machine): the documentation comment of `Key::normalize()`
-    // (`fcitx-utils/key.h:150-157`) explains that "Shift + a-z folds to A-Z, so keys in the
-    // config need not care about case", but real-machine logs showed that making it work
-    // requires normalizing **both** sides: the raw key of `Ctrl+j` arriving from the
-    // frontend is already normalized - `Key::toString()` prints it as "Control+J"
-    // (uppercase) - whereas `config().triggerKey.value()` keeps the case as written in the
-    // ini file (both the default and the `sekka.conf` in this repository use the lowercase
-    // "Control+j"). `Key::check()` is an exact match, so the uppercase "Control+J" and the
-    // lowercase "Control+j" do not match (`check()==0` was confirmed in a real-machine
-    // log). Folding the config side to uppercase with `tk.normalize()` makes them match
-    // (`check()==1`). `keysym`/`modifiers` (computed above and passed through to the
-    // non-trigger path) stay at their raw values - normalization is used only for the
-    // decision.
-    //
-    // M010: a release never goes to the trigger decision; it always goes to
-    // `sekka_context_process_key_event` with `is_release` set. While SandS is on, an
-    // unmodified Space press also goes there before the trigger decision, even when Space
-    // is one of the trigger keys: libsekka holds it and, when it is released alone, runs
-    // the trigger itself (`space_is_trigger` of `sekka_context_set_key_options`).
-    int consumed;
-    if (isRelease) {
-        consumed = sekka_context_process_key_event(ctx_, keysym, modifiers, 1);
-        if (!consumed) {
-            // An ignored release changes nothing in libsekka.
-            return;
-        }
-    } else if (engine_->config().sands.value() && keysym == FcitxKey_space &&
-               modifiers == 0) {
-        consumed = sekka_context_process_key_event(ctx_, keysym, modifiers, 0);
-    } else if (key.normalize().checkKeyList(engine_->normalizedTriggerKeys())) {
-        consumed = sekka_context_trigger(ctx_);
-    } else {
-        consumed =
-            sekka_context_process_key_event(ctx_, keysym, modifiers, 0);
+    // M024: every decision about the key lives in libsekka's entry point: whether it is
+    // one of the trigger keys (`applyKeyOptions` passes the configured ones, and libsekka
+    // normalizes both sides of the match), and whether SandS holds an unmodified Space
+    // first - released alone, that Space converts by itself when Space is a trigger key.
+    // This only passes the key on and mirrors the result.
+    const int consumed =
+        sekka_context_handle_key(ctx_, keysym, modifiers, isRelease ? 1 : 0);
+    if (!consumed && isRelease) {
+        // An ignored release changes nothing in libsekka.
+        return;
     }
 
     if (consumed) {
@@ -311,10 +273,10 @@ void SekkaState::attachCandidateList() {
         // file) keeps the output path of a click commit identical to the output path of
         // key input.
         //
-        // M013: the labels and the page size come from the configured selection keys
-        // (the same string `applyKeyOptions` passed to libsekka), and the layout hint
-        // from `CandidateLayout`. Both are read again each time the list is built, so a
-        // changed setting applies from the next candidate window without a restart.
+        // M013/M024: the labels and the pages come from libsekka (which holds the
+        // selection keys `applyKeyOptions` passed), and the layout hint from
+        // `CandidateLayout`, read again each time the list is built, so a changed
+        // setting applies from the next candidate window without a restart.
         const auto &config = engine_->config();
         const CandidateLayoutHint layout =
             config.candidateLayout.value() == CandidateLayoutChoice::Horizontal
@@ -327,7 +289,7 @@ void SekkaState::attachCandidateList() {
                     checkAndCommit();
                     updatePreedit();
                 },
-                selectionKeysString(config.selectionKeys.value()), layout));
+                layout));
     }
 }
 
@@ -849,43 +811,31 @@ void SekkaEngine::closeDictionaries() {
     }
 }
 
-std::vector<Key> SekkaEngine::normalizedTriggerKeys() const {
-    const auto &configuredTriggerKeys = config_.triggerKey.value();
-    std::vector<Key> keys;
-    keys.reserve(configuredTriggerKeys.size());
-    for (const auto &configuredKey : configuredTriggerKeys) {
-        keys.push_back(configuredKey.normalize());
-    }
-    return keys;
-}
-
 void SekkaEngine::applyKeyOptions(SekkaContextFfi *ctx) const {
     if (!ctx) {
         return;
     }
-    // Whether an unmodified Space is one of the trigger keys, matched the same way as the
-    // trigger decision in `SekkaState::keyEvent` (both sides normalized).
-    const int spaceIsTrigger =
-        Key(FcitxKey_space).normalize().checkKeyList(normalizedTriggerKeys()) ? 1 : 0;
-    // The sticky shift key is passed as its keysym. A key with modifiers is not a single
-    // printable symbol, so it is passed as 0 (sticky shift off). Whether the keysym is
-    // accepted is decided by libsekka alone; when it is not, libsekka returns 0 and keeps
-    // sticky shift off while still applying the other two values (E13).
+    // M024: each configured value is copied as it is; libsekka normalizes the trigger
+    // keys, works out whether an unmodified Space is one of them (for SandS), and turns
+    // off a sticky shift key or hint key that has modifiers. The order follows the
+    // Interface contract; none of these calls depends on another having run first.
+    const auto &triggerKeys = config_.triggerKey.value();
+    std::vector<uint32_t> flatTriggerKeys;
+    flatTriggerKeys.reserve(triggerKeys.size() * 2);
+    for (const auto &triggerKey : triggerKeys) {
+        flatTriggerKeys.push_back(static_cast<uint32_t>(triggerKey.sym()));
+        flatTriggerKeys.push_back(static_cast<uint32_t>(triggerKey.states()));
+    }
+    sekka_context_set_trigger_keys(ctx, flatTriggerKeys.data(), triggerKeys.size());
+    sekka_context_set_sands(ctx, config_.sands.value() ? 1 : 0);
     const Key &stickyKey = config_.stickyShiftKey.value();
-    const uint32_t stickyKeysym =
-        stickyKey.states() == KeyStates() ? static_cast<uint32_t>(stickyKey.sym()) : 0;
-    sekka_context_set_key_options(ctx, config_.sands.value() ? 1 : 0, stickyKeysym,
-                                  spaceIsTrigger);
-    // M012: the hint key is passed the same way as the sticky shift key: its keysym when
-    // it has no modifiers, 0 (hints off) otherwise. libsekka alone decides whether the
-    // keysym is accepted and keeps sticky shift first when both keys are the same.
+    sekka_context_set_sticky_key(ctx, static_cast<uint32_t>(stickyKey.sym()),
+                                 static_cast<uint32_t>(stickyKey.states()));
     const Key &hintKey = config_.hintKey.value();
-    const uint32_t hintKeysym =
-        hintKey.states() == KeyStates() ? static_cast<uint32_t>(hintKey.sym()) : 0;
-    sekka_context_set_hint_key(ctx, hintKeysym);
-    // M013: the candidate selection keys. Every configurable value is accepted by
-    // libsekka; the candidate window reads the same string from the configuration
-    // (`attachCandidateList`), so its labels and page size match libsekka's.
+    sekka_context_set_hint_key_with_modifiers(ctx, static_cast<uint32_t>(hintKey.sym()),
+                                              static_cast<uint32_t>(hintKey.states()));
+    // M013: the candidate selection keys. The candidate window takes its labels and page
+    // size from libsekka, so they always match these keys.
     sekka_context_set_selection_keys(
         ctx, selectionKeysString(config_.selectionKeys.value()).c_str());
 }

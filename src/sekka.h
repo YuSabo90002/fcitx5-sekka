@@ -113,6 +113,58 @@ void sekka_context_set_dictionaries(SekkaContextFfi *ctx,
                                      SekkaDictionaryFfi **dicts, int count);
 int sekka_context_save_dictionaries(SekkaContextFfi *ctx);
 int sekka_dictionary_save(SekkaDictionaryFfi *dict);
+
+// The key entry point that decides the conversion trigger itself (M023). The trigger
+// keys are `count` (keysym, modifiers) pairs flattened into `keys` (`keys[2*i]` is the
+// keysym, `keys[2*i+1]` the modifiers), 0 to 16 pairs; libsekka normalizes them and
+// works out whether an unmodified Space is one of them. `sekka_context_handle_key`
+// returns 1 when the key was consumed; `sekka_context_query_key` answers what it would
+// do without changing anything (0 pass, 1 eat, 2 commit and forward).
+int sekka_context_set_trigger_keys(SekkaContextFfi *ctx, const uint32_t *keys,
+                                   uintptr_t count);
+int sekka_context_handle_key(SekkaContextFfi *ctx, uint32_t keysym, uint32_t modifiers,
+                             int is_release);
+int sekka_context_query_key(const SekkaContextFfi *ctx, uint32_t keysym,
+                            uint32_t modifiers, int is_release);
+// Maps a Windows key event to a keysym and modifiers (M023). Not called by fcitx5-sekka;
+// declared so that this list covers the whole C ABI.
+int sekka_keysym_from_windows_key(uint32_t vk, uint32_t scan_code, int extended,
+                                  uint32_t ch, uint32_t ch_plain, uint32_t modifiers,
+                                  uint32_t *out_keysym, uint32_t *out_modifiers);
+
+// Values of `sekka_context_get_preedit_state` (M024). They must match the
+// SEKKA_PREEDIT_* constants in libsekka/src/capi.rs.
+enum SekkaPreeditState {
+    SEKKA_PREEDIT_EMPTY = 0,
+    SEKKA_PREEDIT_INPUT = 1,
+    SEKKA_PREEDIT_CONVERTED = 2,
+};
+
+// Whether the preedit is empty, being typed or a conversion result (M024).
+int sekka_context_get_preedit_state(SekkaContextFfi *ctx);
+// The page of the candidate window (M024): the page holding the selected candidate,
+// with as many candidates as there are selection keys. While the window is closed the
+// page start and the current page are -1 and the counts are 0.
+int sekka_context_get_page_start(SekkaContextFfi *ctx);
+int sekka_context_get_page_candidate_count(SekkaContextFfi *ctx);
+int sekka_context_get_page_count(SekkaContextFfi *ctx);
+int sekka_context_get_current_page(SekkaContextFfi *ctx);
+// The label of a position on the page ("a. " for position 0 with the default keys), or
+// NULL out of range; freed with `sekka_free_string`.
+char *sekka_context_get_page_label(SekkaContextFfi *ctx, int position);
+// A page move from the UI (M024): selects the head of the next, previous or given page
+// without committing anything. 1 when the page moved, 0 (nothing changes) otherwise.
+int sekka_context_next_page(SekkaContextFfi *ctx);
+int sekka_context_prev_page(SekkaContextFfi *ctx);
+int sekka_context_select_page(SekkaContextFfi *ctx, int page);
+// The key settings one by one (M024). `sekka_context_set_sands` changes SandS alone.
+// The sticky shift key and the hint key are taken with their modifiers; a key with any
+// modifier is not accepted and turns the feature off (the return value is then 0).
+int sekka_context_set_sands(SekkaContextFfi *ctx, int enabled);
+int sekka_context_set_sticky_key(SekkaContextFfi *ctx, uint32_t keysym,
+                                 uint32_t modifiers);
+int sekka_context_set_hint_key_with_modifiers(SekkaContextFfi *ctx, uint32_t keysym,
+                                              uint32_t modifiers);
 }
 
 namespace fcitx {
@@ -263,15 +315,14 @@ public:
     /// Sets the loaded dictionaries on a context
     void applyDictionaries(SekkaContextFfi *ctx) const;
 
-    /// Passes the SandS, sticky shift (M010), hint key (M012) and candidate selection key
-    /// (M013) options of the configuration to a context. libsekka makes every decision;
-    /// this only maps the configuration to the values of `sekka_context_set_key_options`,
-    /// `sekka_context_set_hint_key` and `sekka_context_set_selection_keys`.
+    /// Passes the trigger keys, SandS, sticky shift (M010), hint key (M012) and candidate
+    /// selection key (M013) options of the configuration to a context. libsekka makes
+    /// every decision (normalizing the keys, rejecting a key with modifiers, whether
+    /// Space is a trigger key); this only copies the configured values to
+    /// `sekka_context_set_trigger_keys`, `sekka_context_set_sands`,
+    /// `sekka_context_set_sticky_key`, `sekka_context_set_hint_key_with_modifiers` and
+    /// `sekka_context_set_selection_keys`.
     void applyKeyOptions(SekkaContextFfi *ctx) const;
-
-    /// The configured trigger keys, each normalized (see `SekkaState::keyEvent` for why
-    /// both sides of the match are normalized).
-    std::vector<Key> normalizedTriggerKeys() const;
 
 private:
     /// Opens the dictionaries according to the configuration

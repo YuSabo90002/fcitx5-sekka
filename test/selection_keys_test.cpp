@@ -97,7 +97,7 @@ TEST(SelectionKeysTest, RejectedKeysKeepThePreviousKeys) {
 
 TEST(SelectionKeysTest, LabelsAndPageSizeFollowTheKeys) {
     auto *ctx = openCandidateWindow("1234567890");
-    SekkaCandidateList list(ctx, {}, "1234567890");
+    SekkaCandidateList list(ctx);
     ASSERT_GE(list.size(), 2);
     EXPECT_EQ(list.label(0).toString(), "1. ");
     EXPECT_EQ(list.label(1).toString(), "2. ");
@@ -113,7 +113,7 @@ TEST(SelectionKeysTest, TheListShowsThePageOfTheSelectedCandidate) {
     const int total = sekka_context_get_candidate_count(ctx);
     ASSERT_GE(total, 2);
     {
-        SekkaCandidateList list(ctx, {}, "a");
+        SekkaCandidateList list(ctx);
         EXPECT_EQ(list.size(), 1);
         EXPECT_EQ(list.totalPages(), total);
         EXPECT_EQ(list.currentPage(), 0);
@@ -124,7 +124,7 @@ TEST(SelectionKeysTest, TheListShowsThePageOfTheSelectedCandidate) {
     EXPECT_EQ(sekka_context_process_key_event(ctx, 'N', kCtrl, 0), 1);
     EXPECT_EQ(sekka_context_get_candidate_index(ctx), 1);
     {
-        SekkaCandidateList list(ctx, {}, "a");
+        SekkaCandidateList list(ctx);
         EXPECT_EQ(list.currentPage(), 1);
         EXPECT_EQ(list.cursorIndex(), 0);
         EXPECT_EQ(list.candidate(0).text().toString(), candidateAt(ctx, 1));
@@ -145,7 +145,7 @@ TEST(SelectionKeysTest, TheListShowsThePageOfTheSelectedCandidate) {
 TEST(SelectionKeysTest, UiPageMoveMovesLibsekkaSelection) {
     auto *ctx = openCandidateWindow("a");
     int calls = 0;
-    SekkaCandidateList list(ctx, [&calls] { ++calls; }, "a");
+    SekkaCandidateList list(ctx, [&calls] { ++calls; });
     ASSERT_TRUE(list.hasNext());
     list.next();
     EXPECT_EQ(calls, 1);
@@ -204,7 +204,7 @@ TEST(SelectionKeysTest, EnterInTheCandidateWindowCommitsAndForwards) {
 TEST(SelectionKeysTest, LayoutHintFollowsTheSetting) {
     auto *ctx = openCandidateWindow(nullptr);
     EXPECT_EQ(SekkaCandidateList(ctx).layoutHint(), CandidateLayoutHint::Vertical);
-    EXPECT_EQ(SekkaCandidateList(ctx, {}, "asdfjkl", CandidateLayoutHint::Horizontal)
+    EXPECT_EQ(SekkaCandidateList(ctx, {}, CandidateLayoutHint::Horizontal)
                   .layoutHint(),
               CandidateLayoutHint::Horizontal);
     sekka_context_free(ctx);

@@ -5,7 +5,6 @@
 // sekkacandidatelist.cpp - Sekka candidate list implementation
 #include "sekkacandidatelist.h"
 
-#include <algorithm>
 #include <cstring>
 #include <string>
 
@@ -30,23 +29,8 @@ void SekkaCandidateList::SekkaCandidateWord::select(
 
 SekkaCandidateList::SekkaCandidateList(SekkaContextFfi *ctx,
                                        SelectCallback onSelect,
-                                       const std::string &selectionKeys,
                                        CandidateLayoutHint layout)
-    : ctx_(ctx), totalSize_(0), cursorIndex_(-1), pageStart_(0),
-      selectionKeys_(selectionKeys.empty() ? std::string(kDefaultSelectionKeys)
-                                           : selectionKeys),
-      pageSize_(static_cast<int>(selectionKeys_.size())), layout_(layout),
-      onSelect_(std::move(onSelect)) {
-    if (ctx_) {
-        totalSize_ = sekka_context_get_candidate_count(ctx_);
-        // Line the highlight and the page up with the selection index of reselection
-        // (D-08). M013: the page shown is the one that holds the selected candidate,
-        // `(index / page size) * page size` (the interface of T001).
-        cursorIndex_ = sekka_context_get_candidate_index(ctx_);
-        if (cursorIndex_ >= 0) {
-            pageStart_ = (cursorIndex_ / pageSize_) * pageSize_;
-        }
-    }
+    : ctx_(ctx), layout_(layout), onSelect_(std::move(onSelect)) {
     setPageable(this);
     setCursorMovable(this);
     loadCandidates();
@@ -55,27 +39,43 @@ SekkaCandidateList::SekkaCandidateList(SekkaContextFfi *ctx,
 void SekkaCandidateList::loadCandidates() {
     labels_.clear();
     candidates_.clear();
+    selectedIndex_ = -1;
+    pageHead_ = 0;
+    pageCount_ = 0;
+    currentPage_ = 0;
 
-    if (!ctx_ || totalSize_ == 0) {
+    if (!ctx_) {
         return;
     }
 
-    int count = std::min(pageSize_, totalSize_ - pageStart_);
-    if (count <= 0) {
+    // M024: the page holding libsekka's selected candidate (D-08, M013) and everything
+    // about it is read from libsekka; while the window is closed the page start is -1
+    // and the counts are 0, which leaves the list empty.
+    const int head = sekka_context_get_page_start(ctx_);
+    const int count = sekka_context_get_page_candidate_count(ctx_);
+    if (head < 0 || count <= 0) {
         return;
     }
+    selectedIndex_ = sekka_context_get_candidate_index(ctx_);
+    pageHead_ = head;
+    pageCount_ = sekka_context_get_page_count(ctx_);
+    currentPage_ = sekka_context_get_current_page(ctx_);
 
-    // M013 (replaces D-115's empty labels): each candidate is labeled with the selection
-    // key at its position on the page, in the "key. " form of fcitx5's
-    // CommonCandidateList::setSelectionKey, since pressing that key now commits it.
+    // Each candidate is labeled with the label libsekka gives its position (the
+    // selection key at that position in fcitx5's "key-dot-space" form), since
+    // pressing that key commits it.
     for (int i = 0; i < count; ++i) {
-        labels_.emplace_back(Text(std::string(1, selectionKeys_[i]) + ". "));
+        char *label = sekka_context_get_page_label(ctx_, i);
+        labels_.emplace_back(Text(label ? std::string(label) : std::string()));
+        if (label) {
+            sekka_free_string(label);
+        }
     }
 
-    // Fetch the candidates from libsekka.
+    // Fetch the candidates of the page from libsekka.
     std::vector<char *> rawCandidates(count, nullptr);
-    int fetched = sekka_context_get_candidates(ctx_, rawCandidates.data(),
-                                                count, pageStart_);
+    int fetched =
+        sekka_context_get_candidates(ctx_, rawCandidates.data(), count, pageHead_);
 
     for (int i = 0; i < fetched; ++i) {
         std::string text;
@@ -83,13 +83,13 @@ void SekkaCandidateList::loadCandidates() {
             text = rawCandidates[i];
         }
         candidates_.emplace_back(
-            std::make_unique<SekkaCandidateWord>(text, this, pageStart_ + i));
+            std::make_unique<SekkaCandidateWord>(text, this, pageHead_ + i));
     }
 
     // Pad the remainder with empty candidates.
     for (int i = fetched; i < count; ++i) {
         candidates_.emplace_back(
-            std::make_unique<SekkaCandidateWord>("", this, pageStart_ + i));
+            std::make_unique<SekkaCandidateWord>("", this, pageHead_ + i));
     }
 
     // Free the strings.
@@ -133,51 +133,20 @@ int SekkaCandidateList::size() const {
 }
 
 int SekkaCandidateList::cursorIndex() const {
-    if (cursorIndex_ < pageStart_ ||
-        cursorIndex_ >= pageStart_ + size()) {
+    // libsekka's page always holds its selected candidate, so the cursor is that
+    // candidate's position on the page (-1 when nothing is selected).
+    if (selectedIndex_ < pageHead_ || selectedIndex_ >= pageHead_ + size()) {
         return -1;
     }
-    return cursorIndex_ - pageStart_;
+    return selectedIndex_ - pageHead_;
 }
 
 CandidateLayoutHint SekkaCandidateList::layoutHint() const { return layout_; }
 
-void SekkaCandidateList::prevCandidate() {
-    if (cursorIndex_ > 0) {
-        cursorIndex_--;
-        if (cursorIndex_ < pageStart_) {
-            pageStart_ = std::max(0, pageStart_ - pageSize_);
-            loadCandidates();
-        }
+void SekkaCandidateList::afterMove(bool moved) {
+    if (!moved) {
+        return;
     }
-}
-
-void SekkaCandidateList::nextCandidate() {
-    if (cursorIndex_ < totalSize_ - 1) {
-        cursorIndex_++;
-        if (cursorIndex_ >= pageStart_ + pageSize_) {
-            pageStart_ += pageSize_;
-            loadCandidates();
-        }
-    }
-}
-
-bool SekkaCandidateList::hasPrev() const { return pageStart_ > 0; }
-
-bool SekkaCandidateList::hasNext() const {
-    return pageStart_ + pageSize_ < totalSize_;
-}
-
-void SekkaCandidateList::moveToPage(int start) {
-    // M013: libsekka's selected candidate decides which page a label key picks from, so
-    // a page move from the UI (the page buttons or the scroll wheel of the candidate
-    // window) moves libsekka's selection to the head of the new page - the same place
-    // Ctrl-N/Ctrl-P select - instead of only scrolling this list. Nothing is committed.
-    if (ctx_) {
-        sekka_context_select_candidate(ctx_, start);
-    }
-    cursorIndex_ = start;
-    pageStart_ = start;
     loadCandidates();
     // As in selectAt(): the callback runs last and nothing touches this object after it,
     // since it can replace the candidate list itself.
@@ -186,34 +155,54 @@ void SekkaCandidateList::moveToPage(int start) {
     }
 }
 
-void SekkaCandidateList::prev() {
-    if (hasPrev()) {
-        moveToPage(pageStart_ - pageSize_);
+void SekkaCandidateList::prevCandidate() {
+    // libsekka ignores a negative index or one past its last candidate and changes
+    // nothing, so no bound is checked here.
+    if (!ctx_) {
+        return;
     }
+    const int before = sekka_context_get_candidate_index(ctx_);
+    if (before < 0) {
+        return;
+    }
+    sekka_context_select_candidate(ctx_, before - 1);
+    afterMove(sekka_context_get_candidate_index(ctx_) != before);
+}
+
+void SekkaCandidateList::nextCandidate() {
+    if (!ctx_) {
+        return;
+    }
+    const int before = sekka_context_get_candidate_index(ctx_);
+    if (before < 0) {
+        return;
+    }
+    sekka_context_select_candidate(ctx_, before + 1);
+    afterMove(sekka_context_get_candidate_index(ctx_) != before);
+}
+
+bool SekkaCandidateList::hasPrev() const { return currentPage_ > 0; }
+
+bool SekkaCandidateList::hasNext() const { return currentPage_ + 1 < pageCount_; }
+
+// M013/M024: a page move from the UI (the page buttons or the scroll wheel of the
+// candidate window) moves libsekka's selection to the head of the new page - the same
+// place Ctrl-N/Ctrl-P select - instead of only scrolling this list. libsekka decides
+// whether the page exists; nothing is committed.
+void SekkaCandidateList::prev() {
+    afterMove(ctx_ && sekka_context_prev_page(ctx_) != 0);
 }
 
 void SekkaCandidateList::next() {
-    if (hasNext()) {
-        moveToPage(pageStart_ + pageSize_);
-    }
+    afterMove(ctx_ && sekka_context_next_page(ctx_) != 0);
 }
 
-int SekkaCandidateList::totalPages() const {
-    if (totalSize_ == 0) {
-        return 0;
-    }
-    return (totalSize_ + pageSize_ - 1) / pageSize_;
-}
+int SekkaCandidateList::totalPages() const { return pageCount_; }
 
-int SekkaCandidateList::currentPage() const {
-    return pageStart_ / pageSize_;
-}
+int SekkaCandidateList::currentPage() const { return currentPage_; }
 
 void SekkaCandidateList::setPage(int page) {
-    int newStart = page * pageSize_;
-    if (newStart >= 0 && newStart < totalSize_) {
-        moveToPage(newStart);
-    }
+    afterMove(ctx_ && sekka_context_select_page(ctx_, page) != 0);
 }
 
 } // namespace fcitx
