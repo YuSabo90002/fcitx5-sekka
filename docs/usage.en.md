@@ -152,6 +152,53 @@ a reselection is still pending, the character is appended to it and committed to
 that do not produce a character, such as Enter, Esc, BackSpace, Tab and the arrows, and Alt
 combined with Ctrl or Super are forwarded to the application as before.
 
+### Typing symbols
+
+SKK's (ddskk) symbol rules that start with `z`, and the circled-number rules (`c` and a digit) of
+SKKFEP's "丸数" (circled numbers) setting, are available. A rule applies only when the preedit at
+Ctrl-J is exactly one key pair from the table below (for example just `z.`). Then the symbol is
+the first candidate (`z.` + Ctrl-J → …), followed by the dictionary candidates whose reading is
+the symbol and the full-width and half-width alphabet candidates (`ｚ．`, `z.`). As with any other
+word, the first candidate is committed by the next key. With anything else before or after the
+pair, no rule applies and the input converts as before. After converting another word, just type
+the pair next (`kore` Ctrl-J `z.` Ctrl-J → これ…).
+
+| Keystrokes | Symbol |
+|---|---|
+| `z,` | ‥ |
+| `z.` | … |
+| `z-` | 〜 |
+| `z[` | 『 |
+| `z]` | 』 |
+| `zh` | ← |
+| `zj` | ↓ |
+| `zk` | ↑ |
+| `zl` | → |
+| `z@` | ◎ |
+| `z:` | ゜ |
+| `zn` | ー |
+| `z/` | ・ |
+| `z(` | （ |
+| `z)` | ） |
+| `z{` | 【 |
+| `z}` | 】 |
+| `z*` | ※ |
+| `c1` to `c9` | ① to ⑨ |
+| `c0` | ⑩ |
+
+`(` `)` `{` `}` `*` `/` go into the preedit like romaji only right after a lone `z` (`z(` + Ctrl-J →
+（), after the `/` separator too (`ka/z(` + Ctrl-J → ka（). Anywhere else they are committed the
+moment they are typed, as before, and `/` works as the romaji separator described above. A symbol
+chosen as the hint key (`HintKey`) or the sticky shift key (`StickyShiftKey`) keeps working as that
+key even right after `z`, and cannot be used in a rule. An uppercase `Z` does not start a rule.
+
+These rules are left out:
+
+- `z;` (゛): `;` is the default hint key.
+- `zL` (⇒): an uppercase letter decides the kind of conversion.
+- `z` + space (a full-width space): Space ends and commits the word, so it cannot be part of a rule.
+- `z1` to `z0`: not included (circled numbers are `c1` to `c0`).
+
 ### SandS and sticky shift
 
 Two features reduce the Shift presses needed to type uppercase letters. Each is turned on in
