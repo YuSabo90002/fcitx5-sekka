@@ -13,7 +13,7 @@
 #   SEKKA_LIB_UPPER    the exclusive upper bound, printed by bin/sekka_version.sh --upper-bound
 #                      (the next libsekka version with another SONAME, e.g. 0.14 for 0.13.0)
 #
-# libsekka is a dependency, never bundled: both packages would carry libsekka.so.0.14.
+# libsekka is a dependency, never bundled: both packages would carry libsekka.so.0.15.
 name: fcitx5-sekka
 arch: amd64
 platform: linux
