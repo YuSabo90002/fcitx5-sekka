@@ -54,6 +54,8 @@ overrides:
         dst: /usr/share/locale/ja/LC_MESSAGES/fcitx5-sekka.mo
       - src: usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
         dst: /usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
+      - src: usr/share/icons/hicolor/scalable/apps/fcitx-sekka.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/fcitx-sekka.svg
       - src: usr/share/doc/fcitx5-sekka/LICENSE
         dst: /usr/share/doc/fcitx5-sekka/LICENSE
       - src: usr/share/doc/fcitx5-sekka/LICENSE.dictionary
@@ -78,6 +80,8 @@ overrides:
         dst: /usr/share/locale/ja/LC_MESSAGES/fcitx5-sekka.mo
       - src: usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
         dst: /usr/share/metainfo/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml
+      - src: usr/share/icons/hicolor/scalable/apps/fcitx-sekka.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/fcitx-sekka.svg
       - src: usr/share/doc/fcitx5-sekka/LICENSE
         dst: /usr/share/doc/fcitx5-sekka/LICENSE
       - src: usr/share/doc/fcitx5-sekka/LICENSE.dictionary

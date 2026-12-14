@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.13)
-project(fcitx5-sekka VERSION 0.16.0 LANGUAGES CXX)
+project(fcitx5-sekka VERSION 0.16.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -119,3 +119,8 @@ fcitx5_translate_desktop_file(org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml.in
 
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/org.fcitx.Fcitx5.Addon.Sekka.metainfo.xml"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
+
+# The input method icon, named by Icon=fcitx-sekka in src/sekka.conf.in. One scalable SVG
+# covers every size the tray and the configuration tool ask for.
+install(FILES data/icons/fcitx-sekka.svg
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
