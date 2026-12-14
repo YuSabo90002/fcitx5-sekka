@@ -75,6 +75,18 @@ is displayed), letters, digits, Ctrl-N, Ctrl-P and Enter work as before (Enter o
 candidate commits it and inserts a newline). The candidates can be laid out vertically (the
 default) or horizontally (the `CandidateLayout` setting).
 
+The selection keys are a string of 1 to 10 lowercase letters, digits or symbols, and the number
+of characters is the number of candidates on one page (for example `aoeuhtns` or `asdfjkl;`; see
+[settings.en.md](settings.en.md)). When a symbol is a selection key, that symbol is a label key too.
+A symbol selection key (such as the `;` of `asdfjkl;`) picks a candidate only while the
+candidate window is open; outside the window it works as before (romaji, the `/` separator,
+the symbol rules, the hint key, the sticky shift key). A symbol typed with Shift (such as `:`)
+can be a selection key too. When a selection key is the same character as the hint key or the
+sticky shift key, the selection comes first while the window is open (a pending sticky shift is
+dropped, and a SandS Space held down types nothing when released). The hint key on the
+displayed first candidate works as before. A letter selection key becomes uppercase while the
+SandS Space is held or after sticky shift, so it does not pick a candidate, as before.
+
 Right after Ctrl-J places the first candidate (the candidate window is closed), Ctrl-U
 switches the display to the hiragana candidate and Ctrl-I or Ctrl-K to the katakana
 candidate, without opening the candidate window (`Kanji` Ctrl-J Ctrl-K → カンジ). Nothing is

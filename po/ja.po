@@ -78,3 +78,25 @@ msgstr "マスター辞書のロードに失敗しました: "
 #: src/sekka.cpp
 msgid "failed to load the user dictionary: "
 msgstr "ユーザー辞書のロードに失敗しました: "
+
+#: src/sekkaconfig.h
+msgid "Candidate selection keys"
+msgstr "候補の選択キー"
+
+#: src/sekkaconfig.h
+msgid ""
+"1 to 10 characters without repeats, each a lowercase letter, a digit or a "
+"symbol (not an uppercase letter or a space), such as asdfjkl, 1234567890, "
+"aoeuhtns or asdfjkl;. The order is the order of the labels and the number of "
+"characters is the number of candidates on one page."
+msgstr "英小文字・数字・記号（大文字とスペース以外）を重ねずに1〜10文字で書きます。例: asdfjkl、1234567890、aoeuhtns、asdfjkl;。並びがラベルの順で、文字数が1ページの候補の数です。"
+
+#: src/sekka.cpp
+msgid "Sekka: invalid candidate selection keys"
+msgstr "Sekka: 候補の選択キーが正しくありません"
+
+#: src/sekka.cpp
+msgid ""
+"the candidate selection keys are not valid, so asdfjkl is used instead (write "
+"1 to 10 lowercase letters, digits or symbols, without repeats): "
+msgstr "候補の選択キーが正しくないので asdfjkl を使います（英小文字・数字・記号を重ねずに1〜10文字で書いてください）: "

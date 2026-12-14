@@ -439,6 +439,7 @@ SekkaEngine::SekkaEngine(Instance *instance)
     // Registering the factory creates the SekkaState of any existing input context, so the
     // configuration and the dictionaries are loaded first.
     readSekkaConfig(config_);
+    checkSelectionKeys();
     openDictionaries();
     instance_->inputContextManager().registerProperty("sekkaState",
                                                        &factory_);
@@ -501,6 +502,7 @@ void SekkaEngine::reset(const InputMethodEntry & /*entry*/,
 
 void SekkaEngine::reloadConfig() {
     readSekkaConfig(config_);
+    checkSelectionKeys();
     reloadDictionaries();
     // M010: pass the SandS and sticky shift options again. Each call also drops a held
     // Space and a pending sticky key in that context (E15). M012: the hint key is passed
@@ -835,9 +837,38 @@ void SekkaEngine::applyKeyOptions(SekkaContextFfi *ctx) const {
     sekka_context_set_hint_key_with_modifiers(ctx, static_cast<uint32_t>(hintKey.sym()),
                                               static_cast<uint32_t>(hintKey.states()));
     // M013: the candidate selection keys. The candidate window takes its labels and page
-    // size from libsekka, so they always match these keys.
-    sekka_context_set_selection_keys(
-        ctx, selectionKeysString(config_.selectionKeys.value()).c_str());
+    // size from libsekka, so they always match these keys. A rejected value falls back to
+    // the default here; `checkSelectionKeys` tells the user once.
+    applySelectionKeys(ctx, config_.selectionKeys.value());
+}
+
+void SekkaEngine::checkSelectionKeys() {
+    const std::string &keys = config_.selectionKeys.value();
+    if (selectionKeysAccepted(keys)) {
+        lastNotifiedSelectionKeys_.clear();
+        selectionKeysNotified_ = false;
+        return;
+    }
+    if (selectionKeysNotified_ && lastNotifiedSelectionKeys_ == keys) {
+        return;
+    }
+    // The value is a setting, not input history, so it may be logged and shown.
+    FCITX_WARN() << "the candidate selection keys are not valid, so " << kDefaultSelectionKeys
+                 << " is used instead: " << keys;
+    auto *n = notifications();
+    if (!n) {
+        return;
+    }
+    n->call<fcitx::INotifications::sendNotification>(
+        "sekka", 0, "dialog-warning", _("Sekka: invalid candidate selection keys"),
+        std::string(_("the candidate selection keys are not valid, so asdfjkl is used "
+                      "instead (write 1 to 10 lowercase letters, digits or symbols, "
+                      "without repeats): ")) +
+            keys,
+        std::vector<std::string>{}, 5000, fcitx::NotificationActionCallback{},
+        fcitx::NotificationClosedCallback{});
+    lastNotifiedSelectionKeys_ = keys;
+    selectionKeysNotified_ = true;
 }
 
 void SekkaEngine::applyDictionaries(SekkaContextFfi *ctx) const {

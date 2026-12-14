@@ -14,7 +14,7 @@ Editable from fcitx5's configuration tool (`fcitx5-configtool`).
 | SandS (`SandS`) | off |
 | Sticky shift key (`StickyShiftKey`) | empty (sticky shift off) |
 | Hint key (`HintKey`) | `semicolon` (`;`) |
-| Candidate selection keys (`SelectionKeys`) | `asdfjkl` (the home row `a s d f j k l`, 7 per page). `1234567890` (the digits, 10 per page) can also be chosen |
+| Candidate selection keys (`SelectionKeys`) | `asdfjkl` (the home row `a s d f j k l`, 7 per page). A string of 1 to 10 characters without repeats, each a lowercase letter, a digit or a symbol (not an uppercase letter or a space). The order is the order of the labels and the number of characters is the number of candidates on one page. For example `asdfjkl`, `1234567890`, `aoeuhtns`, `asdfjkl;`. An invalid value is replaced with `asdfjkl` and a notification tells you |
 | Candidate layout (`CandidateLayout`) | `Vertical`. `Horizontal` can also be chosen |
 
 A change to the dictionary path takes effect without restarting fcitx5. Clearing it switches

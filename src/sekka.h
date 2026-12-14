@@ -79,6 +79,12 @@ int sekka_context_set_hint_key(SekkaContextFfi *ctx, uint32_t hint_keysym);
 // or rejected `keys`, or on panic (the previous keys are then kept). A new context
 // starts with "asdfjkl". Nothing else in the context changes.
 int sekka_context_set_selection_keys(SekkaContextFfi *ctx, const char *keys);
+// Candidate selection keys with symbols. The same as `sekka_context_set_selection_keys`,
+// except that each character may also be a printable ASCII symbol (0x21 to 0x7E other
+// than a letter or a digit), such as `;` in "asdfjkl;". Uppercase letters, Space and
+// non-ASCII bytes are rejected. While the candidate window is open a selection key that
+// is not a letter is handled before the hint key, SandS and sticky shift.
+int sekka_context_set_selection_keys_v2(SekkaContextFfi *ctx, const char *keys);
 char *sekka_context_get_preedit(SekkaContextFfi *ctx);
 int sekka_context_get_preedit_cursor_pos(SekkaContextFfi *ctx);
 char *sekka_context_poll_output(SekkaContextFfi *ctx);
@@ -168,6 +174,33 @@ int sekka_context_set_hint_key_with_modifiers(SekkaContextFfi *ctx, uint32_t key
 }
 
 namespace fcitx {
+
+/// Passes the configured candidate selection keys to `ctx` with
+/// `sekka_context_set_selection_keys_v2`. When libsekka rejects them, the default
+/// `kDefaultSelectionKeys` is passed instead and false is returned; true when the
+/// configured keys were applied. libsekka alone decides which keys are accepted.
+///
+/// Pure and free of any fcitx instance on purpose, so ctest (`selection_keys_test.cpp`,
+/// which cannot link `sekka.cpp`) calls this very function.
+inline bool applySelectionKeys(SekkaContextFfi *ctx, const std::string &keys) {
+    if (sekka_context_set_selection_keys_v2(ctx, keys.c_str()) == 1) {
+        return true;
+    }
+    sekka_context_set_selection_keys_v2(ctx, kDefaultSelectionKeys);
+    return false;
+}
+
+/// Whether libsekka accepts `keys` as the candidate selection keys, asked on a context
+/// made only for the question
+inline bool selectionKeysAccepted(const std::string &keys) {
+    auto *ctx = sekka_context_new();
+    if (!ctx) {
+        return false;
+    }
+    const bool accepted = sekka_context_set_selection_keys_v2(ctx, keys.c_str()) == 1;
+    sekka_context_free(ctx);
+    return accepted;
+}
 
 /// Real-time guide (Phase 16, GUIDE-01 / D-232): turns the string returned by
 /// `sekka_context_get_guide` into the auxUp text that `SekkaState::updatePreedit()`
@@ -321,7 +354,8 @@ public:
     /// Space is a trigger key); this only copies the configured values to
     /// `sekka_context_set_trigger_keys`, `sekka_context_set_sands`,
     /// `sekka_context_set_sticky_key`, `sekka_context_set_hint_key_with_modifiers` and
-    /// `sekka_context_set_selection_keys`.
+    /// `sekka_context_set_selection_keys_v2` (`applySelectionKeys`, which falls back to
+    /// `kDefaultSelectionKeys` for a rejected value).
     void applyKeyOptions(SekkaContextFfi *ctx) const;
 
 private:
@@ -377,6 +411,14 @@ private:
     void notifyDictionaryErrors(std::string &dedupSlot,
                                 const std::vector<DictionaryErrorNotice> &notices);
 
+    /// Checks the configured candidate selection keys with libsekka and, when they are
+    /// rejected, logs a warning and notifies the user that `kDefaultSelectionKeys` is used
+    /// instead. Follows `notifyDictionaryErrors()`: a failure to notify never stops input,
+    /// a null `notifications()` sends nothing and leaves the dedup state untouched, the
+    /// same rejected value is notified only once in a row
+    /// (`lastNotifiedSelectionKeys_`), and an accepted value clears that state.
+    void checkSelectionKeys();
+
     Instance *instance_;
     SekkaConfig config_;
     FactoryFor<SekkaState> factory_;
@@ -410,6 +452,15 @@ private:
     /// dictionary side does not affect this field (05-REVIEW CR-01: independent suppression
     /// state per domain).
     std::string lastNotifiedUserDictError_;
+
+    /// The rejected selection keys value last notified (`checkSelectionKeys`), or empty.
+    /// Cleared when the configured value is accepted, so the same rejected value set again
+    /// after a valid one is notified again.
+    std::string lastNotifiedSelectionKeys_;
+
+    /// Whether `lastNotifiedSelectionKeys_` holds a value (an empty string is itself a
+    /// rejected value, so emptiness alone cannot tell).
+    bool selectionKeysNotified_ = false;
 };
 
 /// The Sekka addon factory

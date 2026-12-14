@@ -10,14 +10,16 @@
 // candidates as there are selection keys, each candidate is labeled with its key, the page
 // shown is the one holding libsekka's selected candidate, and a page move from the UI
 // moves libsekka's selection to the head of the new page. Also pins the label key commit,
-// the Enter commit-and-forward of the candidate window, the layout hint and the defaults
-// of the two settings.
+// the Enter commit-and-forward of the candidate window, the layout hint, the defaults
+// of the two settings, and how the string setting reaches
+// `sekka_context_set_selection_keys_v2` (a rejected value falls back to `asdfjkl`).
 
 #include "sekkacandidatelist.h"
 #include "sekkaconfig.h"
 
 #include "sekka.h"
 
+#include <fcitx-config/rawconfig.h>
 #include <gtest/gtest.h>
 
 #include <string>
@@ -212,8 +214,74 @@ TEST(SelectionKeysTest, LayoutHintFollowsTheSetting) {
 
 TEST(SelectionKeysConfigTest, DefaultsAreHomeRowAndVertical) {
     fcitx::SekkaConfig config;
-    EXPECT_EQ(fcitx::selectionKeysString(config.selectionKeys.value()), "asdfjkl");
+    EXPECT_EQ(config.selectionKeys.value(), "asdfjkl");
+    EXPECT_STREQ(fcitx::kDefaultSelectionKeys, "asdfjkl");
     EXPECT_EQ(config.candidateLayout.value(), fcitx::CandidateLayoutChoice::Vertical);
-    EXPECT_EQ(fcitx::selectionKeysString(fcitx::SelectionKeysChoice::Digits),
-              "1234567890");
+}
+
+// The stored values of the former choice read back as the same strings, and any other
+// string is kept as written (libsekka decides whether it is accepted).
+TEST(SelectionKeysConfigTest, StoredStringsReadBackUnchanged) {
+    for (const char *stored : {"asdfjkl", "1234567890", "aoeuhtns", "asdfjkl;", "ASDF"}) {
+        fcitx::RawConfig raw;
+        raw.setValueByPath("SelectionKeys", stored);
+        fcitx::SekkaConfig config;
+        config.load(raw);
+        EXPECT_EQ(config.selectionKeys.value(), stored);
+    }
+}
+
+// SC: the configured string goes to `sekka_context_set_selection_keys_v2` as it is, so
+// the labels follow it, symbols included.
+TEST(SelectionKeysConfigTest, AcceptedStringsAreAppliedAsTheyAre) {
+    for (const std::string keys : {"asdfjkl;", "aoeuhtns", "1234567890", ";:,./"}) {
+        auto *ctx = sekka_context_new();
+        EXPECT_TRUE(fcitx::selectionKeysAccepted(keys)) << keys;
+        EXPECT_TRUE(fcitx::applySelectionKeys(ctx, keys)) << keys;
+        sekka_context_process_key_event(ctx, 'K', 0, 0);
+        sekka_context_process_key_event(ctx, 'a', 0, 0);
+        sekka_context_trigger(ctx);
+        sekka_context_trigger(ctx);
+        char *label = sekka_context_get_page_label(ctx, 0);
+        ASSERT_NE(label, nullptr) << keys;
+        EXPECT_EQ(std::string(label), std::string(1, keys[0]) + ". ") << keys;
+        sekka_free_string(label);
+        sekka_context_free(ctx);
+    }
+}
+
+// A value libsekka rejects is replaced with the default `asdfjkl`.
+TEST(SelectionKeysConfigTest, RejectedStringsFallBackToTheDefault) {
+    for (const std::string keys : {"", "ASDF", "as df", "asda", "abcdefghijk", "\xe3\x81\x82"}) {
+        auto *ctx = sekka_context_new();
+        EXPECT_EQ(sekka_context_set_selection_keys_v2(ctx, "1234567890"), 1);
+        EXPECT_FALSE(fcitx::selectionKeysAccepted(keys)) << keys;
+        EXPECT_FALSE(fcitx::applySelectionKeys(ctx, keys)) << keys;
+        sekka_context_process_key_event(ctx, 'K', 0, 0);
+        sekka_context_process_key_event(ctx, 'a', 0, 0);
+        sekka_context_trigger(ctx);
+        sekka_context_trigger(ctx);
+        char *label = sekka_context_get_page_label(ctx, 0);
+        ASSERT_NE(label, nullptr) << keys;
+        EXPECT_STREQ(label, "a. ") << keys;
+        sekka_free_string(label);
+        sekka_context_free(ctx);
+    }
+}
+
+// A symbol selection key typed in the candidate window commits the candidate at its
+// position, across the FFI boundary.
+TEST(SelectionKeysTest, SymbolLabelKeyCommitsTheCandidateAtItsPosition) {
+    auto *ctx = sekka_context_new();
+    ASSERT_TRUE(fcitx::applySelectionKeys(ctx, ";a"));
+    sekka_context_process_key_event(ctx, 'K', 0, 0);
+    sekka_context_process_key_event(ctx, 'a', 0, 0);
+    sekka_context_trigger(ctx);
+    sekka_context_trigger(ctx);
+    const std::string first = candidateAt(ctx, 0);
+    EXPECT_EQ(sekka_context_process_key_event(ctx, ';', 0, 0), 1);
+    EXPECT_EQ(takeOutput(ctx), first);
+    EXPECT_EQ(sekka_context_take_forward_key(ctx), 0);
+    EXPECT_EQ(sekka_context_get_candidate_count(ctx), 0);
+    sekka_context_free(ctx);
 }

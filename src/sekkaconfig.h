@@ -20,17 +20,9 @@
 
 namespace fcitx {
 
-/// The keys that pick a candidate in the candidate window (M013). The stored name of
-/// each value is the key string itself, in label order: the home row (the default,
-/// 7 candidates per page) or the digits (10 candidates per page).
-enum class SelectionKeysChoice { HomeRow, Digits };
-FCITX_CONFIG_ENUM_NAME(SelectionKeysChoice, "asdfjkl", "1234567890");
-
-/// The key string of a `SelectionKeysChoice`, as passed to
-/// `sekka_context_set_selection_keys` and shown as the candidate labels.
-inline std::string selectionKeysString(SelectionKeysChoice choice) {
-    return SelectionKeysChoiceToString(choice);
-}
+/// The default keys that pick a candidate in the candidate window (M013): the home row,
+/// 7 candidates per page. Also used in place of a configured value libsekka rejects.
+inline constexpr const char *kDefaultSelectionKeys = "asdfjkl";
 
 /// The layout of the candidate window (M013): vertical (the default) or horizontal.
 enum class CandidateLayoutChoice { Vertical, Horizontal };
@@ -83,11 +75,21 @@ FCITX_CONFIGURATION(
     fcitx::Option<fcitx::Key> hintKey{this, "HintKey", _("Hint key"),
                                       fcitx::Key("semicolon")};
     /// The keys that pick a candidate in the candidate window (M013, ddskk's
-    /// skk-henkan-show-candidates-keys): each candidate is labeled with one of them and
-    /// the unmodified key commits the candidate at its position on the shown page. The
-    /// number of keys is the number of candidates on one page.
-    fcitx::Option<SelectionKeysChoice> selectionKeys{
-        this, "SelectionKeys", _("Candidate selection keys"), SelectionKeysChoice::HomeRow};
+    /// skk-henkan-show-candidates-keys), as a string: each candidate is labeled with one
+    /// of its characters, in order, and the key commits the candidate at its position on
+    /// the shown page. The number of characters is the number of candidates on one page.
+    /// 1 to 10 characters, each a lowercase letter, a digit or a printable ASCII symbol
+    /// (not an uppercase letter or Space), without repeats; libsekka decides
+    /// (`sekka_context_set_selection_keys_v2`). A rejected value is replaced with
+    /// `kDefaultSelectionKeys` and the user is notified. The stored values of the former
+    /// choice, `asdfjkl` and `1234567890`, read back unchanged.
+    fcitx::OptionWithAnnotation<std::string, fcitx::ToolTipAnnotation> selectionKeys{
+        this, "SelectionKeys", _("Candidate selection keys"), kDefaultSelectionKeys, {}, {},
+        fcitx::ToolTipAnnotation(_(
+            "1 to 10 characters without repeats, each a lowercase letter, a digit or a "
+            "symbol (not an uppercase letter or a space), such as asdfjkl, 1234567890, "
+            "aoeuhtns or asdfjkl;. The order is the order of the labels and the number of "
+            "characters is the number of candidates on one page."))};
     /// The layout of the candidate window (M013), passed as the layout hint of fcitx5's
     /// standard candidate list.
     fcitx::OptionWithAnnotation<CandidateLayoutChoice, CandidateLayoutChoiceI18NAnnotation>
