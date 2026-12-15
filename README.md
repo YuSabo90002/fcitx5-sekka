@@ -1,3 +1,5 @@
+<p align="center"><img src="data/icons/fcitx-sekka.svg" width="128" alt="Sekka"></p>
+
 # fcitx5-sekka
 
 [fcitx5](https://github.com/fcitx/fcitx5) で [Sekka](https://github.com/kiyoka/sekka)

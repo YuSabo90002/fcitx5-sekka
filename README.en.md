@@ -1,3 +1,5 @@
+<p align="center"><img src="data/icons/fcitx-sekka.svg" width="128" alt="Sekka"></p>
+
 # fcitx5-sekka
 
 An input method addon for using the [Sekka](https://github.com/kiyoka/sekka) input style in
