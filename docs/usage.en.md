@@ -34,9 +34,8 @@ Each candidate in the candidate window is labeled with a candidate selection key
 `SelectionKeys` setting). The default is the home row of the keyboard, `a s d f j k l`, with 7
 candidates per page. With the digits (`1 2 3 4 5 6 7 8 9 0`) a page holds 10 candidates. When
 the candidate window opens, the first candidate of the first page is selected. The exception
-is when the display was switched with Ctrl-U, Ctrl-I or Ctrl-K right after Ctrl-J placed the
-first candidate (see below): then the switched candidate is selected and the window opens on
-the page that holds it.
+is when the display was switched with Ctrl-U, Ctrl-I, Ctrl-K, Ctrl-L or Ctrl-E (see below):
+then the switched candidate is selected and the window opens on the page that holds it.
 
 The keys during reselection (while the candidate window is open) are:
 
@@ -88,13 +87,20 @@ displayed first candidate works as before. A letter selection key becomes upperc
 SandS Space is held or after sticky shift, so it does not pick a candidate, as before.
 
 Right after Ctrl-J places the first candidate (the candidate window is closed), Ctrl-U
-switches the display to the hiragana candidate and Ctrl-I or Ctrl-K to the katakana
-candidate, without opening the candidate window (`Kanji` Ctrl-J Ctrl-K → カンジ). Nothing is
-committed; the switched word is committed by the next key (generated hiragana and katakana are
-not learned). If the reading has no candidate of that kind, nothing changes. Pressing Ctrl-J
-next starts reselection with the switched candidate selected. The other Ctrl + letter keys at
-this point (Ctrl-A, Ctrl-L, Ctrl-E and so on) commit the displayed word and then pass the key
-to the application.
+switches the display to the hiragana candidate, Ctrl-I or Ctrl-K to the katakana candidate,
+Ctrl-L to the half-width alphabet candidate and Ctrl-E to the full-width alphabet candidate,
+without opening the candidate window (`Kanji` Ctrl-J Ctrl-K → カンジ). Nothing is committed;
+the switched word is committed by the next key (generated hiragana and katakana are not
+learned). If the reading has no candidate of that kind, nothing changes. Pressing Ctrl-J next
+starts reselection with the switched candidate selected. The other Ctrl + letter keys at this
+point (Ctrl-A and so on) commit the displayed word and then pass the key to the application.
+
+These five keys also work while you are typing romaji, without pressing Ctrl-J. They act as
+Ctrl-J followed by the key (`Kanji` Ctrl-I → カンジ, the same as `Kanji` Ctrl-J Ctrl-I). The
+switched word is committed by the next key, BackSpace goes back to the romaji, and Ctrl-J starts
+reselection. If there is no candidate of that kind, nothing changes and the romaji stays as
+typed. While you are typing romaji these keys do not reach the application (to send, say,
+Ctrl-U to a terminal, commit first with a space or the like).
 
 The commit of the first candidate is deferred until the next key that is not the trigger. That
 is the design that makes "reselect right after committing" work without having to take back text already sent to
@@ -141,9 +147,9 @@ on the depth). Enter stores the (reading, word) pair in the user dictionary and 
 word to the application; the registered word becomes the first candidate the next time you
 convert that reading. Cancelling with Esc (or Ctrl-G) returns to the state right before
 Ctrl-R, and moving the focus away ends registration without committing anything. Ctrl-R does
-nothing for a conversion with okurigana. While building the word to register, Ctrl-U, Ctrl-I
-and Ctrl-K right after Ctrl-J work the same way (only in the innermost step when registrations
-are nested), and the switched word goes in at the word's cursor with the next key. The label
+nothing for a conversion with okurigana. While building the word to register, Ctrl-U, Ctrl-I,
+Ctrl-K, Ctrl-L and Ctrl-E work the same way (also while typing romaji; only in the innermost
+step when registrations are nested), and the switched word goes in at the word's cursor with the next key. The label
 keys also work in the candidate window while building the word, and the chosen candidate goes in
 at the word's cursor. Enter in this candidate window, as before, puts the selected candidate in
 the word and finishes the registration.
