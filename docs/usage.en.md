@@ -181,6 +181,11 @@ word, the first candidate is committed by the next key. With anything else befor
 pair, no rule applies and the input converts as before. After converting another word, just type
 the pair next (`kore` Ctrl-J `z.` Ctrl-J → これ…).
 
+The corner brackets 「」 are typed with `[` and `]`, as in SKK's kana modes. `[` alone + Ctrl-J
+gives 「 as the first candidate, and `]` alone gives 」. Without Ctrl-J, the ASCII `[` and `]` come
+out as before. To put brackets around a word, convert the brackets and the word separately (`[`
+Ctrl-J `Kagi` Ctrl-J `]` Ctrl-J → 「鍵」).
+
 | Keystrokes | Symbol |
 |---|---|
 | `z,` | ‥ |
@@ -188,6 +193,8 @@ the pair next (`kore` Ctrl-J `z.` Ctrl-J → これ…).
 | `z-` | 〜 |
 | `z[` | 『 |
 | `z]` | 』 |
+| `[` | 「 |
+| `]` | 」 |
 | `zh` | ← |
 | `zj` | ↓ |
 | `zk` | ↑ |
