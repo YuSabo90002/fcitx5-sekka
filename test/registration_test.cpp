@@ -194,3 +194,33 @@ TEST(SekkaRegistrationTest, LeftMovesTheCursorIntoTheMiddleOfTheWord) {
     EXPECT_EQ(sekka_context_poll_output(ctx), nullptr);
     sekka_context_free(ctx);
 }
+
+// #7: the part of the word being typed or converted runs from
+// `sekka_context_get_registration_segment_start` to the cursor, which is what
+// `updateRegistrationPanel` underlines; -1 outside registration and for NULL.
+TEST(SekkaRegistrationTest, SegmentStartMarksThePartBeingTyped) {
+    EXPECT_EQ(sekka_context_get_registration_segment_start(nullptr), -1);
+    auto *ctx = sekka_context_new();
+    ASSERT_NE(ctx, nullptr);
+    EXPECT_EQ(sekka_context_get_registration_segment_start(ctx), -1);
+
+    sekka_context_process_key_event(ctx, 'K', 0, 0);
+    sekka_context_process_key_event(ctx, 'a', 0, 0);
+    sekka_context_trigger(ctx);
+    ASSERT_EQ(sekka_context_process_key_event(ctx, 'r', 0x4, 0), 1);
+
+    sekka_context_process_key_event(ctx, 'k', 0, 0);
+    sekka_context_process_key_event(ctx, 'i', 0, 0);
+    sekka_context_trigger(ctx); // stage き in the word
+    sekka_context_process_key_event(ctx, 'b', 0, 0);
+    sekka_context_process_key_event(ctx, 'i', 0, 0);
+
+    char *preedit = sekka_context_get_preedit(ctx);
+    ASSERT_NE(preedit, nullptr);
+    EXPECT_STREQ(preedit, "きbi");
+    sekka_free_string(preedit);
+    EXPECT_EQ(sekka_context_get_registration_segment_start(ctx), 3);
+    EXPECT_EQ(sekka_context_get_preedit_cursor_pos(ctx), 5);
+
+    sekka_context_free(ctx);
+}

@@ -99,6 +99,10 @@ int sekka_context_take_forward_key(SekkaContextFfi *ctx);
 int sekka_context_is_registering(SekkaContextFfi *ctx);
 char *sekka_context_get_registration_reading(SekkaContextFfi *ctx);
 char *sekka_context_get_registration_prompt(SekkaContextFfi *ctx);
+// Where the part of the word being typed or converted starts (#7): a UTF-8 byte
+// offset into sekka_context_get_preedit, up to sekka_context_get_preedit_cursor_pos.
+// -1 when not registering.
+int sekka_context_get_registration_segment_start(SekkaContextFfi *ctx);
 void sekka_context_finalize_for_reset(SekkaContextFfi *ctx);
 // Real-time guide (Phase 16, GUIDE-01).
 char *sekka_context_get_guide(SekkaContextFfi *ctx);

@@ -379,6 +379,28 @@ void SekkaState::updateRegistrationPanel() {
         wordCursor = static_cast<size_t>(cursorPos);
     }
 
+    // #7: the part of the word being typed or converted right now (from
+    // libsekka's segment start up to the cursor) is underlined, so it stands
+    // out from the part already assembled. An out-of-range start underlines
+    // nothing.
+    int segmentStart = sekka_context_get_registration_segment_start(ctx_);
+    size_t wordSegment = wordCursor;
+    if (segmentStart >= 0 && static_cast<size_t>(segmentStart) <= wordCursor) {
+        wordSegment = static_cast<size_t>(segmentStart);
+    }
+    Text wordText;
+    if (wordSegment > 0) {
+        wordText.append(word.substr(0, wordSegment));
+    }
+    if (wordCursor > wordSegment) {
+        wordText.append(word.substr(wordSegment, wordCursor - wordSegment),
+                        TextFormatFlag::Underline);
+    }
+    if (word.size() > wordCursor) {
+        wordText.append(word.substr(wordCursor));
+    }
+    wordText.setCursor(wordCursor);
+
     if (ic_.capabilityFlags().test(CapabilityFlag::Preedit)) {
         Text clientPreeditText;
         clientPreeditText.append(reading, TextFormatFlag::Underline);
@@ -388,9 +410,6 @@ void SekkaState::updateRegistrationPanel() {
         auxUpText.append(prompt);
         ic_.inputPanel().setAuxUp(auxUpText);
 
-        Text wordText;
-        wordText.append(word);
-        wordText.setCursor(wordCursor);
         ic_.inputPanel().setPreedit(wordText);
     } else {
         // D-170 Claude's Discretion: without client-preedit support, the
@@ -400,9 +419,6 @@ void SekkaState::updateRegistrationPanel() {
         auxUpText.append(reading + " " + prompt);
         ic_.inputPanel().setAuxUp(auxUpText);
 
-        Text wordText;
-        wordText.append(word);
-        wordText.setCursor(wordCursor);
         ic_.inputPanel().setPreedit(wordText);
     }
 

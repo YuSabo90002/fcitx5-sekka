@@ -153,6 +153,8 @@ the word you built ends with the okurigana or with its leading part, that part i
 調べ and 調 all register 調). The registered word then becomes the first candidate for any input
 with the same okurigana consonant (`ShiraBe`, `ShiraBeta`), and Enter commits the stem followed
 by the okurigana you typed (調べる).
+In the word being built, the part you are typing or converting right now is underlined (after `Ishi`
+Ctrl-J `Bi`, only Bi).
 While building the word to register, Ctrl-U, Ctrl-I,
 Ctrl-K, Ctrl-L and Ctrl-E work the same way (also while typing romaji; only in the innermost
 step when registrations are nested), and the switched word goes in at the word's cursor with the next key. The label
