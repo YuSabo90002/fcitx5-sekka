@@ -146,8 +146,14 @@ panel. Pressing Ctrl-R again while building it registers that part as well (ther
 on the depth). Enter stores the (reading, word) pair in the user dictionary and commits the
 word to the application; the registered word becomes the first candidate the next time you
 convert that reading. Cancelling with Esc (or Ctrl-G) returns to the state right before
-Ctrl-R, and moving the focus away ends registration without committing anything. Ctrl-R does
-nothing for a conversion with okurigana. While building the word to register, Ctrl-U, Ctrl-I,
+Ctrl-R, and moving the focus away ends registration without committing anything.
+Ctrl-R also works for a conversion with okurigana (`ShiraBeru`, `kanJi`); the reading shows the
+stem and the okurigana joined by `*` (しら*べる). Only the stem goes into the user dictionary: when
+the word you built ends with the okurigana or with its leading part, that part is removed (調べる,
+調べ and 調 all register 調). The registered word then becomes the first candidate for any input
+with the same okurigana consonant (`ShiraBe`, `ShiraBeta`), and Enter commits the stem followed
+by the okurigana you typed (調べる).
+While building the word to register, Ctrl-U, Ctrl-I,
 Ctrl-K, Ctrl-L and Ctrl-E work the same way (also while typing romaji; only in the innermost
 step when registrations are nested), and the switched word goes in at the word's cursor with the next key. The label
 keys also work in the candidate window while building the word, and the chosen candidate goes in
