@@ -49,6 +49,7 @@ The keys during reselection (while the candidate window is open) are:
 | BackSpace | close the candidate window, revert to the original romaji and delete its last character |
 | Ctrl-A, Ctrl-U, Ctrl-I, Ctrl-K, Ctrl-L, Ctrl-E | switch to the kanji, hiragana, katakana, katakana, half-width alphabet or full-width alphabet candidate |
 | Ctrl-R | start word registration (see below) |
+| Ctrl-X | delete a dictionary entry (see below) |
 
 Any key not in the table commits the selected candidate first and is then handled. Space and
 `q` are not special keys either: Space commits the selected candidate with a space appended
@@ -171,6 +172,35 @@ next character would commit (during reselection, the selected candidate), and th
 (Delete deletes the character after the cursor). For example, pressing ← right after
 converting 語 commits 語 and moves the cursor before it, so converting 日本 next gives 日本語.
 Outside registration these keys go to the application as before.
+
+### Deleting a dictionary entry
+
+Ctrl-X deletes an unwanted candidate from the dictionary. Pressing Ctrl-X while the first
+candidate is displayed asks about the displayed word on the line above the input panel:
+「削除 感じ（かんじ）を辞書から消す？（Enter: 消す／Esc: やめる）」. During reselection (while the
+candidate window is open), Ctrl-X shows 「削除 消す候補のキーを押す（Esc: やめる）」; pressing the label
+key of the candidate to delete asks the same question. Ctrl-J, Ctrl-N and Ctrl-P still move between
+pages while picking. Enter (Ctrl-M) deletes and Esc (Ctrl-G) cancels. Other keys do nothing while
+the question is shown. For a word with okurigana, the reading shows the stem with `*` (感（かん*）).
+
+After the deletion, the line above shows 「削除 感じ（かんじ）を辞書から消した」 (it disappears at the
+next key), the word leaves the candidates and the conversion goes on. When the displayed word is
+deleted, the first of the remaining candidates is displayed. When no candidate remains, the
+conversion goes back to the typed romaji. The deleted word is not committed.
+
+- A word in the user dictionary (learned or registered) is removed from the user dictionary.
+- A word in the master dictionary is not rewritten. The user dictionary marks it as hidden, and it
+  no longer appears among the candidates. A hidden word appears again once it is registered for
+  that reading again with Ctrl-R (once it is learned).
+- A candidate that is not a dictionary word, such as hiragana, katakana or alphabet (including one
+  switched to with Ctrl-U and the like), cannot be deleted, and the line shows
+  「削除 かんじは辞書の語ではないので消せない」.
+- Ctrl-X while typing romaji or with nothing converted works as before (the typed romaji is
+  committed as is and then the key goes to the application). Ctrl-X does nothing during word
+  registration.
+
+Older versions of Sekka do not read the hidden marks, so going back to one shows the hidden words
+again.
 
 While Sekka is active, a printable key typed with Alt held down is committed as the character
 without Alt (it does not reach the editor's key bindings). If a preedit, a first candidate or

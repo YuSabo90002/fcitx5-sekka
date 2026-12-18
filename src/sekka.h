@@ -107,6 +107,9 @@ void sekka_context_finalize_for_reset(SekkaContextFfi *ctx);
 // Real-time guide (Phase 16, GUIDE-01).
 char *sekka_context_get_guide(SekkaContextFfi *ctx);
 int sekka_context_guide_remaining_ms(SekkaContextFfi *ctx);
+// Deleting a dictionary entry with Ctrl-X (#9): the line to show above the input, an
+// empty string when there is none. Freed with sekka_free_string.
+char *sekka_context_get_purge_prompt(SekkaContextFfi *ctx);
 void sekka_free_candidate_list(char **candidates, int count);
 void sekka_free_string(char *str);
 const char *sekka_get_version(void);
@@ -229,6 +232,15 @@ inline Text guideAuxUpText(char *guide) {
     }
     return text;
 }
+
+/// Deleting a dictionary entry with Ctrl-X (#9): turns the string returned by
+/// `sekka_context_get_purge_prompt` into the auxUp text that
+/// `SekkaState::updatePreedit()` shows instead of the guide.
+///
+/// The same rules as `guideAuxUpText`: takes ownership of `prompt` and frees it once,
+/// NULL or an empty string gives an empty `Text`, otherwise one plain segment as
+/// libsekka wrote it. Pure, so ctest calls it.
+inline Text purgeAuxUpText(char *prompt) { return guideAuxUpText(prompt); }
 
 /// D-229 (Phase 16): the wait, in microseconds, of the one-shot timer that clears the
 /// real-time guide, from the value `sekka_context_guide_remaining_ms` returned; 0

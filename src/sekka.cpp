@@ -253,9 +253,16 @@ void SekkaState::updatePreedit() {
         // non-empty text is just shown. The assembly lives in `guideAuxUpText`
         // (sekka.h) so that ctest can call the same function (D-233). The string
         // goes only into `Text`, never to a log (D-102/D-105).
-        const Text guide = guideAuxUpText(sekka_context_get_guide(ctx_));
+        //
+        // #9: the line about deleting a dictionary entry (Ctrl-X) takes auxUp instead.
+        // libsekka shows it only on a staged candidate or in the candidate window, where
+        // there is no guide, and a notice it leaves goes at the next key.
+        const Text purge = purgeAuxUpText(sekka_context_get_purge_prompt(ctx_));
+        const Text guide = purge.empty() ? guideAuxUpText(sekka_context_get_guide(ctx_)) : Text();
         guideShown_ = !guide.empty();
-        if (!guide.empty()) {
+        if (!purge.empty()) {
+            ic_.inputPanel().setAuxUp(purge);
+        } else if (!guide.empty()) {
             ic_.inputPanel().setAuxUp(guide);
         }
 
