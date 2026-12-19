@@ -107,6 +107,12 @@ void sekka_context_finalize_for_reset(SekkaContextFfi *ctx);
 // Real-time guide (Phase 16, GUIDE-01).
 char *sekka_context_get_guide(SekkaContextFfi *ctx);
 int sekka_context_guide_remaining_ms(SekkaContextFfi *ctx);
+// The always-on real-time guide: shown whenever romaji is typed, without a window.
+// sekka_context_live_guide_change_ms is the wait until it may change without a key
+// (a consonant waiting for its vowel), 0 when it will not.
+char *sekka_context_get_live_guide(SekkaContextFfi *ctx);
+char *sekka_context_get_settled_guide(SekkaContextFfi *ctx);
+int sekka_context_live_guide_change_ms(SekkaContextFfi *ctx);
 // Deleting a dictionary entry with Ctrl-X (#9): the line to show above the input, an
 // empty string when there is none. Freed with sekka_free_string.
 char *sekka_context_get_purge_prompt(SekkaContextFfi *ctx);
@@ -209,12 +215,11 @@ inline bool selectionKeysAccepted(const std::string &keys) {
     return accepted;
 }
 
-/// Real-time guide (Phase 16, GUIDE-01 / D-232): turns the string returned by
-/// `sekka_context_get_guide` into the auxUp text that `SekkaState::updatePreedit()`
-/// shows.
+/// Real-time guide: turns the string returned by `sekka_context_get_live_guide`
+/// into the auxUp text that `SekkaState::updatePreedit()` shows.
 ///
 /// Takes ownership of `guide` and frees it with `sekka_free_string` exactly once.
-/// NULL or an empty string - libsekka shows nothing outside the window, in the
+/// NULL or an empty string - libsekka shows nothing with nothing typed, in the
 /// commit display, while reselecting or while registering - gives an empty `Text`,
 /// and the caller then leaves auxUp as the panel reset left it. Otherwise one plain
 /// segment, unchanged: what to show and the brackets are decided in libsekka alone.
@@ -242,9 +247,9 @@ inline Text guideAuxUpText(char *guide) {
 /// libsekka wrote it. Pure, so ctest calls it.
 inline Text purgeAuxUpText(char *prompt) { return guideAuxUpText(prompt); }
 
-/// D-229 (Phase 16): the wait, in microseconds, of the one-shot timer that clears the
-/// real-time guide, from the value `sekka_context_guide_remaining_ms` returned; 0
-/// means no timer, because the window is closed or has run out. The product is taken
+/// The wait, in microseconds, of the one-shot timer that redraws the real-time guide,
+/// from the value `sekka_context_live_guide_change_ms` returned; 0 means no timer,
+/// because the guide will not change without a key. The product is taken
 /// in `uint64_t`, so even `INT_MAX` cannot overflow. Pure and free of any fcitx
 /// instance on purpose, so ctest pins it (D-233); `SekkaState::syncGuideTimer()`
 /// (Phase 16, plan 03) is its caller.
@@ -293,20 +298,20 @@ private:
     /// Checks for committed output and sends it to the application
     void checkAndCommit();
 
-    /// Arms, re-arms or drops the one-shot timer that clears the real-time guide at
-    /// the end of its 30-second window without a keystroke (D-229). The wait comes
-    /// only from `sekka_context_guide_remaining_ms`, so the deadline itself lives in
-    /// libsekka alone.
+    /// Arms, re-arms or drops the one-shot timer that redraws the real-time guide when
+    /// it changes without a keystroke (a consonant waiting for its vowel, once the
+    /// typing stops). The wait comes only from `sekka_context_live_guide_change_ms`,
+    /// so the moment itself lives in libsekka alone.
     void syncGuideTimer();
 
     SekkaEngine *engine_;
     InputContext &ic_;
     SekkaContextFfi *ctx_;
 
-    /// Whether the last `updatePreedit()` put a guide into auxUp. The timer callback
-    /// redraws only then, so an expiry during word registration leaves the
-    /// registration panel alone (D-170).
-    bool guideShown_ = false;
+    /// Whether the last `updatePreedit()` drew a guide that libsekka will change
+    /// without a key (a consonant waiting for its vowel), so that one drawn just
+    /// before its change is redrawn even when no timer is left for it.
+    bool guideHeld_ = false;
 
     /// The one-shot guide timer, one per input context. It is dropped first in the
     /// destructor, because its callback captures `this`.

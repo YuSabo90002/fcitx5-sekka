@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// guide_test.cpp - GoogleTest for the real-time guide (Phase 16, GUIDE-01 to GUIDE-03)
+// guide_test.cpp - GoogleTest for the real-time guide (Phase 16, GUIDE-01 to GUIDE-03,
+// and the always-on guide that replaced its window)
 //
 // 1. `sekka.h` is included directly (the discipline of `save_test.cpp` and
 //    `registration_test.cpp`: never keep a hand-made parallel copy of the C ABI
@@ -11,17 +12,20 @@
 // 2. D-233 (ctest includes the C++ side of the guide): the functions that
 //    `SekkaState` calls to show the guide are called here as they are, not copied
 //    into the tests. `fcitx::guideAuxUpText` builds the auxUp text that
-//    `updatePreedit()` shows, and `fcitx::guideTimerDelayUsec` turns the remaining
-//    milliseconds into the wait of the one-shot timer that clears the guide.
+//    `updatePreedit()` shows from `sekka_context_get_live_guide`, and
+//    `fcitx::guideTimerDelayUsec` turns `sekka_context_live_guide_change_ms` into the
+//    wait of the one-shot timer that redraws the guide when a consonant has waited
+//    for its vowel long enough. The windowed guide (`sekka_context_get_guide`,
+//    `sekka_context_guide_remaining_ms`) is no longer shown, but stays in the C ABI,
+//    so its contract is still pinned here.
 // 3. What ctest does NOT cover, on purpose: the call that puts the text into the
 //    input panel (`setAuxUp`), the one-shot timer of the event loop together with
 //    its callback, and the lifetime of the input context. All three need an fcitx
 //    `Instance`, and `sekka.cpp` is not linked into `sekka_test` for the same reason
 //    as in `candidate_list_test.cpp` and `registration_test.cpp`. They are pinned by
 //    the isolated-fcitx5 E2E instead: the content of auxUp by
-//    `e2e/test_realtime_guide.py` (every test there), and the clearing at the 30th
-//    second without any key press by the 31-second test of plan 16-03 in the same
-//    file.
+//    `e2e/test_realtime_guide.py` (every test there), including the redraw without
+//    any key press once a consonant has waited.
 
 #include "sekka.h"
 
@@ -52,9 +56,20 @@ std::string takeGuide(SekkaContextFfi *ctx) {
     return text;
 }
 
-// The auxUp text through the very function `updatePreedit()` uses.
+// The always-on guide as the library returns it, released exactly once.
+std::string takeLiveGuide(SekkaContextFfi *ctx) {
+    char *guide = sekka_context_get_live_guide(ctx);
+    EXPECT_NE(guide, nullptr);
+    std::string text = guide ? guide : "";
+    if (guide) {
+        sekka_free_string(guide);
+    }
+    return text;
+}
+
+// The auxUp text through the very functions `updatePreedit()` uses.
 fcitx::Text auxUpOf(SekkaContextFfi *ctx) {
-    return fcitx::guideAuxUpText(sekka_context_get_guide(ctx));
+    return fcitx::guideAuxUpText(sekka_context_get_live_guide(ctx));
 }
 
 constexpr uint32_t kCtrl = 0x4;
@@ -67,6 +82,45 @@ constexpr uint32_t kCtrl = 0x4;
 TEST(SekkaGuideTest, NewFunctionsAreNullSafe) {
     EXPECT_EQ(sekka_context_get_guide(nullptr), nullptr);
     EXPECT_EQ(sekka_context_guide_remaining_ms(nullptr), 0);
+    EXPECT_EQ(sekka_context_get_live_guide(nullptr), nullptr);
+    EXPECT_EQ(sekka_context_get_settled_guide(nullptr), nullptr);
+    EXPECT_EQ(sekka_context_live_guide_change_ms(nullptr), 0);
+}
+
+// The always-on guide needs no trigger: typing alone shows the first candidate.
+TEST(SekkaGuideTest, LiveGuideNeedsNoTrigger) {
+    auto *ctx = sekka_context_new();
+    ASSERT_NE(ctx, nullptr);
+
+    typeAscii(ctx, "Ka");
+    EXPECT_EQ(takeLiveGuide(ctx), "[か]");
+    EXPECT_EQ(sekka_context_live_guide_change_ms(ctx), 0);
+
+    sekka_context_free(ctx);
+}
+
+// A consonant waiting for its vowel keeps the guide of what comes before it, and the
+// change comes within the settle time (400 ms); the settled guide of `Kak` is what
+// Ctrl-J would give for it as it is.
+TEST(SekkaGuideTest, LiveGuideHoldsAWaitingConsonant) {
+    auto *ctx = sekka_context_new();
+    ASSERT_NE(ctx, nullptr);
+
+    typeAscii(ctx, "Kak");
+    EXPECT_EQ(takeLiveGuide(ctx), "[か]");
+    const int change = sekka_context_live_guide_change_ms(ctx);
+    EXPECT_GT(change, 0);
+    EXPECT_LE(change, 401);
+    char *settled = sekka_context_get_settled_guide(ctx);
+    ASSERT_NE(settled, nullptr);
+    EXPECT_NE(std::string(settled), "[か]");
+    sekka_free_string(settled);
+
+    typeAscii(ctx, "a");
+    EXPECT_EQ(takeLiveGuide(ctx), "[かか]");
+    EXPECT_EQ(sekka_context_live_guide_change_ms(ctx), 0);
+
+    sekka_context_free(ctx);
 }
 
 // GUIDE-02: nothing is shown and no time is left until the first trigger.
@@ -129,15 +183,13 @@ TEST(SekkaGuideTest, CtrlGAndResetCloseTheWindow) {
 
 // === The C++ side: the functions SekkaState calls ===
 
-// GUIDE-02 / T-16-01-03: NULL from the C ABI shows nothing and does not crash, and
-// an empty guide (before the first trigger) is an empty Text, so `updatePreedit()`
-// leaves auxUp alone.
-TEST(SekkaGuideTest, AuxUpTextIsEmptyForNullAndBeforeTheFirstTrigger) {
+// T-16-01-03: NULL from the C ABI shows nothing and does not crash, and an empty
+// guide (nothing typed) is an empty Text, so `updatePreedit()` leaves auxUp alone.
+TEST(SekkaGuideTest, AuxUpTextIsEmptyForNullAndWithNothingTyped) {
     EXPECT_TRUE(fcitx::guideAuxUpText(nullptr).empty());
 
     auto *ctx = sekka_context_new();
     ASSERT_NE(ctx, nullptr);
-    typeAscii(ctx, "Ka");
     EXPECT_TRUE(auxUpOf(ctx).empty());
     sekka_context_free(ctx);
 }
@@ -149,9 +201,8 @@ TEST(SekkaGuideTest, AuxUpTextIsTheGuideAsOnePlainSegment) {
     auto *ctx = sekka_context_new();
     ASSERT_NE(ctx, nullptr);
 
-    EXPECT_EQ(sekka_context_trigger(ctx), 0);
     typeAscii(ctx, "Ka");
-    EXPECT_EQ(takeGuide(ctx), "[か]");
+    EXPECT_EQ(takeLiveGuide(ctx), "[か]");
 
     const fcitx::Text aux = auxUpOf(ctx);
     EXPECT_EQ(aux.size(), size_t{1});
@@ -162,13 +213,12 @@ TEST(SekkaGuideTest, AuxUpTextIsTheGuideAsOnePlainSegment) {
     sekka_context_free(ctx);
 }
 
-// D-232 / D-231: the auxUp text is empty wherever the guide is hidden or stopped.
-TEST(SekkaGuideTest, AuxUpTextIsEmptyWhereverTheGuideIsHiddenOrStopped) {
+// D-232: the auxUp text is empty wherever the guide is hidden.
+TEST(SekkaGuideTest, AuxUpTextIsEmptyWhereverTheGuideIsHidden) {
     // (a) The commit display and reselection.
     {
         auto *ctx = sekka_context_new();
         ASSERT_NE(ctx, nullptr);
-        sekka_context_trigger(ctx);
         typeAscii(ctx, "Ka");
         EXPECT_FALSE(auxUpOf(ctx).empty());
         sekka_context_trigger(ctx);
@@ -182,7 +232,6 @@ TEST(SekkaGuideTest, AuxUpTextIsEmptyWhereverTheGuideIsHiddenOrStopped) {
     {
         auto *ctx = sekka_context_new();
         ASSERT_NE(ctx, nullptr);
-        sekka_context_trigger(ctx);
         typeAscii(ctx, "Ka");
         sekka_context_trigger(ctx);
         EXPECT_EQ(sekka_context_process_key_event(ctx, 'r', kCtrl, 0), 1);
@@ -192,55 +241,54 @@ TEST(SekkaGuideTest, AuxUpTextIsEmptyWhereverTheGuideIsHiddenOrStopped) {
         EXPECT_TRUE(auxUpOf(ctx).empty());
         sekka_context_free(ctx);
     }
-    // (c) After Ctrl-G with romaji (committed and forwarded, D-03).
+    // (c) Ctrl-G with romaji commits it (D-03), so nothing is left to guide; the
+    // next romaji is guided again, as there is no window to close.
     {
         auto *ctx = sekka_context_new();
         ASSERT_NE(ctx, nullptr);
-        sekka_context_trigger(ctx);
         typeAscii(ctx, "Ka");
         EXPECT_EQ(sekka_context_process_key_event(ctx, 'G', kCtrl, 0), 1);
-        typeAscii(ctx, "Ka");
         EXPECT_TRUE(auxUpOf(ctx).empty());
+        typeAscii(ctx, "Ka");
+        EXPECT_EQ(auxUpOf(ctx).toString(), "[か]");
         sekka_context_free(ctx);
     }
-    // (d) After the reset.
+    // (d) The reset empties the romaji, and the next romaji is guided again.
     {
         auto *ctx = sekka_context_new();
         ASSERT_NE(ctx, nullptr);
-        sekka_context_trigger(ctx);
         typeAscii(ctx, "Ka");
         sekka_context_reset(ctx);
-        typeAscii(ctx, "Ka");
         EXPECT_TRUE(auxUpOf(ctx).empty());
+        typeAscii(ctx, "Ka");
+        EXPECT_EQ(auxUpOf(ctx).toString(), "[か]");
         sekka_context_free(ctx);
     }
 }
 
-// D-229 / T-16-02-02: the timer wait is the remaining milliseconds times 1000,
-// 0 when the window is closed, and cannot overflow.
-TEST(SekkaGuideTest, TimerDelayIsZeroWhenClosedAndMicrosecondsWhenOpen) {
+// D-229 / T-16-02-02: the timer wait is the milliseconds times 1000, 0 when the
+// guide will not change without a key, and cannot overflow.
+TEST(SekkaGuideTest, TimerDelayIsZeroWithoutAChangeAndMicrosecondsBeforeOne) {
     EXPECT_EQ(fcitx::guideTimerDelayUsec(0), uint64_t{0});
     EXPECT_EQ(fcitx::guideTimerDelayUsec(-1), uint64_t{0});
     EXPECT_EQ(fcitx::guideTimerDelayUsec(std::numeric_limits<int>::min()),
               uint64_t{0});
     EXPECT_EQ(fcitx::guideTimerDelayUsec(1), uint64_t{1000});
-    EXPECT_EQ(fcitx::guideTimerDelayUsec(30001), uint64_t{30001000});
+    EXPECT_EQ(fcitx::guideTimerDelayUsec(401), uint64_t{401000});
     EXPECT_EQ(fcitx::guideTimerDelayUsec(std::numeric_limits<int>::max()),
               static_cast<uint64_t>(std::numeric_limits<int>::max()) * 1000);
-    EXPECT_EQ(fcitx::guideTimerDelayUsec(sekka_context_guide_remaining_ms(nullptr)),
+    EXPECT_EQ(fcitx::guideTimerDelayUsec(sekka_context_live_guide_change_ms(nullptr)),
               uint64_t{0});
 
     auto *ctx = sekka_context_new();
     ASSERT_NE(ctx, nullptr);
-    EXPECT_EQ(fcitx::guideTimerDelayUsec(sekka_context_guide_remaining_ms(ctx)),
+    typeAscii(ctx, "Ka");
+    EXPECT_EQ(fcitx::guideTimerDelayUsec(sekka_context_live_guide_change_ms(ctx)),
               uint64_t{0});
-    sekka_context_trigger(ctx);
-    const uint64_t open =
-        fcitx::guideTimerDelayUsec(sekka_context_guide_remaining_ms(ctx));
-    EXPECT_GT(open, uint64_t{29000000});
-    EXPECT_LE(open, uint64_t{30001000});
-    EXPECT_EQ(sekka_context_process_key_event(ctx, 'G', kCtrl, 0), 0);
-    EXPECT_EQ(fcitx::guideTimerDelayUsec(sekka_context_guide_remaining_ms(ctx)),
-              uint64_t{0});
+    typeAscii(ctx, "k");
+    const uint64_t waiting =
+        fcitx::guideTimerDelayUsec(sekka_context_live_guide_change_ms(ctx));
+    EXPECT_GT(waiting, uint64_t{0});
+    EXPECT_LE(waiting, uint64_t{401000});
     sekka_context_free(ctx);
 }

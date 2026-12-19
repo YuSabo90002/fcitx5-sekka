@@ -131,13 +131,15 @@ candidates. Without Ctrl-J, a
 treated as the marker. Suffixes with okurigana and registering prefixes or suffixes with Ctrl-R
 are not supported.
 
-For 30 seconds after Ctrl-J, each time you type romaji, the first candidate that Ctrl-J would
-give right now is shown on the top line of the input panel in the form `[日本語]` (`Nihongo` →
-[日本語], `nihongo` → [にほんご]). It is not shown while the first candidate is displayed or
-during reselection. The 30 seconds start over each time you press Ctrl-J. The guide disappears
-when the 30 seconds run out, when you press Ctrl-G, or when the focus moves away, and does not
-appear again until the next Ctrl-J. Ctrl-G's other effects (committing the romaji as it is,
-cancelling a reselection) are unchanged. There is no setting for it.
+Each time you type romaji, the first candidate that Ctrl-J would give right now is shown on the
+top line of the input panel in the form `[日本語]` (`Nihongo` → [日本語], `nihongo` → [にほんご]).
+It is shown before any Ctrl-J and does not go away with time. While a consonant waits for its
+vowel (the `h` of `nihongoh`, for example), the guide stays as it was before it. If you stop
+typing there for about 0.4 seconds, it changes to what Ctrl-J would give for the input as it is.
+When Ctrl-J would only change the width of the letters (`the`, `return` and so on), nothing is
+shown. It is not shown while the first candidate is displayed, during reselection or while
+registering a word. Ctrl-G or moving the focus away clears it together with the romaji typed.
+There is no setting for it.
 
 Pressing Ctrl-R during a conversion (while the first candidate is displayed or during
 reselection) starts word registration. The reading is the romaji you typed, turned into kana,

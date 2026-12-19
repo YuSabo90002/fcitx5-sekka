@@ -171,8 +171,8 @@ void SekkaState::keyEvent(KeyEvent &event) {
         }
     }
 
-    // D-230/D-231 (Phase 16): runs whether or not the key was consumed - a passed-through
-    // Ctrl-J opens the window and a passed-through Ctrl-G closes it.
+    // Runs whether or not the key was consumed: every key restarts the wait of a
+    // consonant waiting for its vowel.
     syncGuideTimer();
 }
 
@@ -202,8 +202,8 @@ void SekkaState::reset(bool commitPending) {
         }
         sekka_context_reset(ctx_);
     }
-    // `sekka_context_reset` has just closed the window (D-231), so this drops the timer.
-    guideShown_ = false;
+    // `sekka_context_reset` has just emptied the romaji, so this drops the timer.
+    guideHeld_ = false;
     syncGuideTimer();
     ic_.inputPanel().reset();
     ic_.updatePreedit();
@@ -218,9 +218,8 @@ void SekkaState::updatePreedit() {
     // Phase 10 (D-170): while registering, the client preedit and the popup
     // are built together instead of either/or - delegate entirely.
     if (sekka_context_is_registering(ctx_)) {
-        // No guide is shown while registering, so a timer expiring now must not
-        // redraw (and so must not disturb) the registration panel (D-229 / D-170).
-        guideShown_ = false;
+        // No guide is shown while registering (libsekka gives none, so no timer runs).
+        guideHeld_ = false;
         updateRegistrationPanel();
         return;
     }
@@ -258,8 +257,9 @@ void SekkaState::updatePreedit() {
         // libsekka shows it only on a staged candidate or in the candidate window, where
         // there is no guide, and a notice it leaves goes at the next key.
         const Text purge = purgeAuxUpText(sekka_context_get_purge_prompt(ctx_));
-        const Text guide = purge.empty() ? guideAuxUpText(sekka_context_get_guide(ctx_)) : Text();
-        guideShown_ = !guide.empty();
+        const Text guide =
+            purge.empty() ? guideAuxUpText(sekka_context_get_live_guide(ctx_)) : Text();
+        guideHeld_ = sekka_context_live_guide_change_ms(ctx_) > 0;
         if (!purge.empty()) {
             ic_.inputPanel().setAuxUp(purge);
         } else if (!guide.empty()) {
@@ -301,16 +301,16 @@ void SekkaState::attachCandidateList() {
 }
 
 void SekkaState::syncGuideTimer() {
-    // The wait comes only from libsekka (D-229); `guideTimerDelayUsec` (sekka.h, pinned
-    // by ctest) turns it into microseconds. 0 means no timer.
+    // The wait comes only from libsekka; `guideTimerDelayUsec` (sekka.h, pinned by
+    // ctest) turns it into microseconds. 0 means no timer.
     const uint64_t usec = guideTimerDelayUsec(
-        ctx_ ? sekka_context_guide_remaining_ms(ctx_) : 0);
+        ctx_ ? sekka_context_live_guide_change_ms(ctx_) : 0);
     if (usec == 0) {
         guideTimer_.reset();
-        // RESEARCH Pitfall 10 / A3: if the guide was drawn a moment before the deadline,
-        // the remaining time may already be 0 here, so no timer would ever clear it.
-        // Redraw (libsekka now returns nothing) instead of leaving it until the next key.
-        if (guideShown_) {
+        // RESEARCH Pitfall 10 / A3: if the guide was drawn a moment before its change,
+        // the wait may already be 0 here, so no timer would ever redraw it. Redraw now
+        // instead of leaving it until the next key.
+        if (guideHeld_) {
             updatePreedit();
         }
         return;
@@ -330,18 +330,18 @@ void SekkaState::syncGuideTimer() {
     guideTimer_ = engine_->instance()->eventLoop().addTimeEvent(
         CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + usec,
         1, [this](EventSourceTime *, uint64_t) {
-            if (guideShown_) {
-                updatePreedit();
-                // If the timer fired before the deadline, libsekka still returns the
-                // guide and the one-shot timer is spent. Re-arm for the remainder
-                // (only `setTime` + `setOneShot()`, which are safe inside the callback;
-                // dropping the timer here would not be). 0 means the window has closed.
-                const uint64_t rest = guideTimerDelayUsec(
-                    ctx_ ? sekka_context_guide_remaining_ms(ctx_) : 0);
-                if (rest > 0 && guideTimer_) {
-                    guideTimer_->setTime(now(CLOCK_MONOTONIC) + rest);
-                    guideTimer_->setOneShot();
-                }
+            // Redraw whether or not a guide is shown now: a lone consonant shows
+            // nothing until the typing stops, and then may show a guide.
+            updatePreedit();
+            // If the timer fired early, libsekka still holds the guide and the
+            // one-shot timer is spent. Re-arm for the remainder (only `setTime` +
+            // `setOneShot()`, which are safe inside the callback; dropping the timer
+            // here would not be). 0 means the guide has changed.
+            const uint64_t rest = guideTimerDelayUsec(
+                ctx_ ? sekka_context_live_guide_change_ms(ctx_) : 0);
+            if (rest > 0 && guideTimer_) {
+                guideTimer_->setTime(now(CLOCK_MONOTONIC) + rest);
+                guideTimer_->setOneShot();
             }
             return true;
         });
