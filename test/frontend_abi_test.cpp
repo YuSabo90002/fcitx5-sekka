@@ -238,3 +238,63 @@ TEST(FrontendAbiTest, StickyAndHintKeysWithModifiersAreOff) {
     EXPECT_EQ(sekka_context_set_sticky_key(nullptr, kSemicolon, 0), 0);
     EXPECT_EQ(sekka_context_set_hint_key_with_modifiers(nullptr, kSemicolon, 0), 0);
 }
+
+// The IBus key mapping across the FFI boundary: Ctrl with a letter is the uppercase
+// letter whatever the case IBus sends, SUPER (1 << 26) is Super, the release bit is
+// read, and a NULL output or keyval 0 writes nothing.
+TEST(FrontendAbiTest, KeysymFromIbusKey) {
+    constexpr uint32_t kShift = 0x1;
+    constexpr uint32_t kSuper = 0x40;
+    constexpr uint32_t kIbusLock = 1u << 1;
+    constexpr uint32_t kIbusSuper = 1u << 26;
+    constexpr uint32_t kIbusRelease = 1u << 30;
+
+    struct Row {
+        uint32_t keyval;
+        uint32_t state;
+        uint32_t keysym;
+        uint32_t modifiers;
+        int isRelease;
+    };
+    const Row rows[] = {
+        {'j', kCtrl, 'J', kCtrl, 0},
+        {'J', kCtrl | kShift, 'J', kCtrl | kShift, 0},
+        {'J', kCtrl | kIbusLock, 'J', kCtrl, 0},
+        {'K', kShift, 'K', kShift, 0},
+        {'a', kIbusSuper, 'A', kSuper, 0},
+        {'j', kCtrl | kIbusRelease, 'J', kCtrl, 1},
+        {0xFE20, kShift, 0xFF09, kShift, 0},
+    };
+    for (const auto &row : rows) {
+        uint32_t keysym = 0xDEAD;
+        uint32_t modifiers = 0xBEEF;
+        int isRelease = 7;
+        EXPECT_EQ(sekka_keysym_from_ibus_key(row.keyval, 0, row.state, &keysym, &modifiers,
+                                             &isRelease),
+                  1);
+        EXPECT_EQ(keysym, row.keysym) << row.keyval;
+        EXPECT_EQ(modifiers, row.modifiers) << row.keyval;
+        EXPECT_EQ(isRelease, row.isRelease) << row.keyval;
+    }
+
+    uint32_t keysym = 0xDEAD;
+    uint32_t modifiers = 0xBEEF;
+    int isRelease = 7;
+    EXPECT_EQ(sekka_keysym_from_ibus_key('j', 0, kCtrl, nullptr, &modifiers, &isRelease), 0);
+    EXPECT_EQ(sekka_keysym_from_ibus_key('j', 0, kCtrl, &keysym, nullptr, &isRelease), 0);
+    EXPECT_EQ(sekka_keysym_from_ibus_key('j', 0, kCtrl, &keysym, &modifiers, nullptr), 0);
+    EXPECT_EQ(sekka_keysym_from_ibus_key(0, 0, kCtrl, &keysym, &modifiers, &isRelease), 0);
+    EXPECT_EQ(keysym, 0xDEADu);
+    EXPECT_EQ(modifiers, 0xBEEFu);
+    EXPECT_EQ(isRelease, 7);
+
+    // The mapped Ctrl-J converts through the key entry point.
+    auto *ctx = sekka_context_new();
+    typeKeys(ctx, "Ka");
+    ASSERT_EQ(sekka_keysym_from_ibus_key('J', 0, kCtrl | kIbusLock, &keysym, &modifiers,
+                                         &isRelease),
+              1);
+    EXPECT_EQ(sekka_context_handle_key(ctx, keysym, modifiers, isRelease), 1);
+    EXPECT_EQ(sekka_context_get_preedit_state(ctx), SEKKA_PREEDIT_CONVERTED);
+    sekka_context_free(ctx);
+}

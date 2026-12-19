@@ -150,6 +150,11 @@ int sekka_context_query_key(const SekkaContextFfi *ctx, uint32_t keysym,
 int sekka_keysym_from_windows_key(uint32_t vk, uint32_t scan_code, int extended,
                                   uint32_t ch, uint32_t ch_plain, uint32_t modifiers,
                                   uint32_t *out_keysym, uint32_t *out_modifiers);
+// Maps an IBus key event (keyval, keycode, state) to a keysym, modifiers and release flag
+// (M029). Not called by fcitx5-sekka; declared so that this list covers the whole C ABI.
+int sekka_keysym_from_ibus_key(uint32_t keyval, uint32_t keycode, uint32_t state,
+                               uint32_t *out_keysym, uint32_t *out_modifiers,
+                               int *out_is_release);
 
 // Values of `sekka_context_get_preedit_state` (M024). They must match the
 // SEKKA_PREEDIT_* constants in libsekka/src/capi.rs.
