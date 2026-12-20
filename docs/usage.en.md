@@ -183,7 +183,7 @@ candidate is displayed asks about the displayed word on the line above the input
 candidate window is open), Ctrl-X shows 「削除 消す候補のキーを押す（Esc: やめる）」; pressing the label
 key of the candidate to delete asks the same question. Ctrl-J, Ctrl-N and Ctrl-P still move between
 pages while picking. Enter (Ctrl-M) deletes and Esc (Ctrl-G) cancels. Other keys do nothing while
-the question is shown. For a word with okurigana, the reading shows the stem with `*` (感（かん*）).
+the question is shown. For a word with okurigana, the word has its okurigana and the reading shows the stem with `*` (感じ（かん*）).
 
 After the deletion, the line above shows 「削除 感じ（かんじ）を辞書から消した」 (it disappears at the
 next key), the word leaves the candidates and the conversion goes on. When the displayed word is
