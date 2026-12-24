@@ -212,57 +212,58 @@ combined with Ctrl or Super are forwarded to the application as before.
 
 ### Typing symbols
 
-SKK's (ddskk) symbol rules that start with `z`, and the circled-number rules (`c` and a digit) of
-SKKFEP's "丸数" (circled numbers) setting, are available. A rule applies only when the preedit at
-Ctrl-J is exactly one key pair from the table below (for example just `z.`). Then the symbol is
-the first candidate (`z.` + Ctrl-J → …), followed by the dictionary candidates whose reading is
-the symbol and the full-width and half-width alphabet candidates (`ｚ．`, `z.`). As with any other
-word, the first candidate is committed by the next key. With anything else before or after the
-pair, no rule applies and the input converts as before. After converting another word, just type
-the pair next (`kore` Ctrl-J `z.` Ctrl-J → これ…).
-
-The corner brackets 「」 are typed with `[` and `]`, as in SKK's kana modes. `[` alone + Ctrl-J
-gives 「 as the first candidate, and `]` alone gives 」. Without Ctrl-J, the ASCII `[` and `]` come
-out as before. To put brackets around a word, convert the brackets and the word separately (`[`
-Ctrl-J `Kagi` Ctrl-J `]` Ctrl-J → 「鍵」).
+Symbols are typed like romaji. The rules follow the kana mode of SKK (ddskk): `desu.` + Ctrl-J gives
+です。 and `KaKu.` + Ctrl-J gives 書く。. They can be repeated (`z.z.` → ……).
 
 | Keystrokes | Symbol |
 |---|---|
-| `z,` | ‥ |
-| `z.` | … |
+| `.` `,` | 。 、 |
+| `?` `!` | ？ ！ |
+| `:` `;` | ： ； |
+| `[` `]` | 「 」 |
+| `(` `)` `{` `}` `*` | as typed (half-width) |
+| `..` | ‥ |
+| `...` `z.` | … |
+| `z,` | ・ |
 | `z-` | 〜 |
-| `z[` | 『 |
-| `z]` | 』 |
-| `[` | 「 |
-| `]` | 」 |
-| `zh` | ← |
-| `zj` | ↓ |
-| `zk` | ↑ |
-| `zl` | → |
+| `zn` | ー |
+| `z[` `z]` | 『 』 |
+| `z(` `z)` | （ ） |
+| `z{` `z}` | 【 】 |
+| `z*` | ※ |
+| `zh` `zj` `zk` `zl` | ← ↓ ↑ → |
 | `z@` | ◎ |
 | `z:` | ゜ |
-| `zn` | ー |
-| `z/` | ・ |
-| `z(` | （ |
-| `z)` | ） |
-| `z{` | 【 |
-| `z}` | 】 |
-| `z*` | ※ |
-| `c1` to `c9` | ① to ⑨ |
-| `c0` | ⑩ |
+| `c1` … `c9` `c0` | ① … ⑨ ⑩ |
 
-`(` `)` `{` `}` `*` `/` go into the preedit like romaji only right after a lone `z` (`z(` + Ctrl-J →
-（), after the `/` separator too (`ka/z(` + Ctrl-J → ka（). Anywhere else they are committed the
-moment they are typed, as before, and `/` works as the romaji separator described above. A symbol
-chosen as the hint key (`HintKey`) or the sticky shift key (`StickyShiftKey`) keeps working as that
-key even right after `z`, and cannot be used in a rule. An uppercase `Z` does not start a rule.
+Examples:
 
-These rules are left out:
+| Keystrokes (then Ctrl-J) | Result |
+|---|---|
+| `matte...` | まって… |
+| `[ka]` | 「か」 |
+| `soudesuz(waraiz)` | そうです（わらい） |
+| `jonz,sumisu` | じょん・すみす (Ctrl-I gives ジョン・スミス) |
 
-- `z;` (゛): `;` is the default hint key.
-- `zL` (⇒): an uppercase letter decides the kind of conversion.
-- `z` + space (a full-width space): Space ends and commits the word, so it cannot be part of a rule.
-- `z1` to `z0`: not included (circled numbers are `c1` to `c0`).
+- **Convert the symbols before and after a kanji word separately**, because a word that starts with an
+  uppercase letter is read as one whole reading (`Nihongo` Ctrl-J `.` Ctrl-J → 日本語。, `[` Ctrl-J
+  `Kagi` Ctrl-J `]` Ctrl-J → 「鍵」). After okurigana (`KaKu.`) a symbol can be typed right away.
+- When only symbols are converted, other candidates can be chosen too (`[` → 「 / 『 / 【 / 〔 / …). The
+  first one does not change with learning. The full-width and half-width alphabet candidates (`．`,
+  `.`) come last.
+- In input with a character that cannot become kana (`3.14`, `e.g.`, `Mr.`), the symbols do not change.
+- Without Ctrl-J, the input comes out as typed, in half width (`foo(bar)` + Enter → foo(bar)).
+- To put a half-width bracket before a kanji word, separate them with `/` (`(/Nihongo` + Ctrl-J → (日本語).
+- A symbol chosen as the hint key (`HintKey`) or the sticky shift key (`StickyShiftKey`) works as that
+  key first.
+- An uppercase `Z` or `C` does not start a rule.
+
+What differs from ddskk:
+
+- ・ is typed with `z,`. `/` is the romaji separator (above), so `z/` is not a rule.
+- `!` gives ！ (ddskk leaves it in half width). ddskk does not have `..`, `...` or the circled numbers
+  (SKKFEP's "丸数" setting).
+- `z;` (゛), `zL` (⇒), `z` + space (a full-width space) and `z0` (○) are left out.
 
 ### SandS and sticky shift
 

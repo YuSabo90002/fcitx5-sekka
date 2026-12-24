@@ -130,7 +130,7 @@ TEST_F(HintKeyTest, HintKeySplitsTheBodyFromTheHint) {
     // Without a dictionary the body converts to its kana and the whole input, hint
     // key included, to its own kana.
     ASSERT_EQ(body.staged, "かんどう");
-    ASSERT_EQ(plain.staged, "かんどう;あいだ");
+    ASSERT_EQ(plain.staged, "かんどう；あいだ");
 
     ASSERT_EQ(sekka_context_set_hint_key(ctx_, kSemicolon), 1);
     // The romaji is shown as typed until the trigger.
