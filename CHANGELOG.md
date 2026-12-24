@@ -2,7 +2,7 @@
 
 版ごとの変更点を新しい順に書きます。各版の節は、[リリースのページ](https://github.com/YuSabo90002/fcitx5-sekka/releases)にもそのまま載ります。
 
-## 未公開
+## v0.20.0
 
 **打ち方が変わったところ**
 
@@ -22,6 +22,8 @@
 **文書**
 
 - どの版の Sekka でも同じ操作を、[Sekka の使い方](https://github.com/YuSabo90002/libsekka/blob/master/docs/usage.md)にまとめました。
+
+libsekka 0.20 が必要です。
 
 ## v0.19.0
 
