@@ -26,6 +26,7 @@
 - [ビルド](docs/build.md): 依存、ビルド
 - [辞書](docs/dictionary.md): マスター辞書、辞書の探索
 - [設定](docs/settings.md): 設定の項目と既定値
+- [変更点](CHANGELOG.md): 版ごとの変更点
 
 どの版の Sekka でも同じ操作は、libsekka の [Sekka の使い方](https://github.com/YuSabo90002/libsekka/blob/master/docs/usage.md) にまとめてある。
 

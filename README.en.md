@@ -27,6 +27,7 @@ input decides what kind of conversion happens.
 - [Building](docs/build.en.md): dependencies, building
 - [Dictionaries](docs/dictionary.en.md): the master dictionary, dictionary search
 - [Configuration](docs/settings.en.md): the settings and their defaults
+- [Changes](CHANGELOG.md): the changes of each version (in Japanese)
 
 What works the same way in every version of Sekka is described in
 [Using Sekka](https://github.com/YuSabo90002/libsekka/blob/master/docs/usage.en.md) of libsekka.
