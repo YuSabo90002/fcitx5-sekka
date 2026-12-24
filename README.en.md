@@ -9,6 +9,15 @@ The conversion engine is [libsekka](https://github.com/YuSabo90002/libsekka).
 
 [日本語版 / Japanese version](README.md)
 
+## Sekka repositories
+
+| Repository | For |
+|---|---|
+| [fcitx5-sekka](https://github.com/YuSabo90002/fcitx5-sekka) | fcitx5 on Linux |
+| [ibus-sekka](https://github.com/YuSabo90002/ibus-sekka) | IBus on Linux (GNOME on Ubuntu and Fedora, and others) |
+| [windows-sekka](https://github.com/YuSabo90002/windows-sekka) | Windows |
+| [libsekka](https://github.com/YuSabo90002/libsekka) | the conversion library the three above use |
+
 ## Example
 
 There is no mode-switching key. The **position of the uppercase letters** in the romaji

@@ -9,6 +9,15 @@
 
 [English version](README.en.md)
 
+## Sekka のリポジトリ
+
+| リポジトリ | 使うところ |
+|---|---|
+| [fcitx5-sekka](https://github.com/YuSabo90002/fcitx5-sekka) | Linux の fcitx5 |
+| [ibus-sekka](https://github.com/YuSabo90002/ibus-sekka) | Linux の IBus（Ubuntu・Fedora の GNOME など） |
+| [windows-sekka](https://github.com/YuSabo90002/windows-sekka) | Windows |
+| [libsekka](https://github.com/YuSabo90002/libsekka) | 上の3つが使う変換ライブラリ |
+
 ## 操作の例
 
 モード切替のキーは無い。ローマ字入力の**大文字の位置**が変換の種類を決める。
