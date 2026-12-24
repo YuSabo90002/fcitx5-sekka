@@ -22,11 +22,14 @@ input decides what kind of conversion happens.
 
 ## Documentation
 
-- [Usage](docs/usage.en.md): usage, SandS and sticky shift, narrowing the candidates with a hint
+- [Usage](docs/usage.en.md): basic typing, how it looks in fcitx5
 - [Installation](docs/install.en.md): Nix and NixOS, the Cachix binary cache, Debian and Red Hat families (GitHub Releases), releases without a package
 - [Building](docs/build.en.md): dependencies, building
 - [Dictionaries](docs/dictionary.en.md): the master dictionary, dictionary search
 - [Configuration](docs/settings.en.md): the settings and their defaults
+
+What works the same way in every version of Sekka is described in
+[Using Sekka](https://github.com/YuSabo90002/libsekka/blob/master/docs/usage.en.md) of libsekka.
 
 ## License
 

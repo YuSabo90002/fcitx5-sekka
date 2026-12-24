@@ -21,11 +21,13 @@
 
 ## 文書
 
-- [操作](docs/usage.md): 操作、SandS と sticky shift、ヒントによる候補の絞り込み
+- [操作](docs/usage.md): 基本の打ち方、fcitx5 での見え方
 - [インストール](docs/install.md): Nix・NixOS、Cachix のバイナリキャッシュ、Debian 系・Red Hat 系（GitHub Release）、パッケージの無い版
 - [ビルド](docs/build.md): 依存、ビルド
 - [辞書](docs/dictionary.md): マスター辞書、辞書の探索
 - [設定](docs/settings.md): 設定の項目と既定値
+
+どの版の Sekka でも同じ操作は、libsekka の [Sekka の使い方](https://github.com/YuSabo90002/libsekka/blob/master/docs/usage.md) にまとめてある。
 
 ## ライセンス
 
