@@ -111,7 +111,9 @@ int sekka_context_guide_remaining_ms(SekkaContextFfi *ctx);
 // sekka_context_live_guide_change_ms is the wait until it may change without a key
 // (a consonant waiting for its vowel), 0 when it will not.
 char *sekka_context_get_live_guide(SekkaContextFfi *ctx);
+char *sekka_context_get_live_guide_text(SekkaContextFfi *ctx);
 char *sekka_context_get_settled_guide(SekkaContextFfi *ctx);
+char *sekka_context_get_settled_guide_text(SekkaContextFfi *ctx);
 int sekka_context_live_guide_change_ms(SekkaContextFfi *ctx);
 // Deleting a dictionary entry with Ctrl-X (#9): the line to show above the input, an
 // empty string when there is none. Freed with sekka_free_string.
@@ -220,14 +222,14 @@ inline bool selectionKeysAccepted(const std::string &keys) {
     return accepted;
 }
 
-/// Real-time guide: turns the string returned by `sekka_context_get_live_guide`
+/// Real-time guide: turns the string returned by `sekka_context_get_live_guide_text`
 /// into the auxUp text that `SekkaState::updatePreedit()` shows.
 ///
 /// Takes ownership of `guide` and frees it with `sekka_free_string` exactly once.
 /// NULL or an empty string - libsekka shows nothing with nothing typed, in the
 /// commit display, while reselecting or while registering - gives an empty `Text`,
 /// and the caller then leaves auxUp as the panel reset left it. Otherwise one plain
-/// segment, unchanged: what to show and the brackets are decided in libsekka alone.
+/// segment, unchanged: what to show is decided in libsekka alone.
 ///
 /// Pure and free of any fcitx instance or input context on purpose, so ctest
 /// (`guide_test.cpp`, which cannot link `sekka.cpp`) calls this very function

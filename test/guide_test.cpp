@@ -12,7 +12,7 @@
 // 2. D-233 (ctest includes the C++ side of the guide): the functions that
 //    `SekkaState` calls to show the guide are called here as they are, not copied
 //    into the tests. `fcitx::guideAuxUpText` builds the auxUp text that
-//    `updatePreedit()` shows from `sekka_context_get_live_guide`, and
+//    `updatePreedit()` shows from `sekka_context_get_live_guide_text`, and
 //    `fcitx::guideTimerDelayUsec` turns `sekka_context_live_guide_change_ms` into the
 //    wait of the one-shot timer that redraws the guide when a consonant has waited
 //    for its vowel long enough. The windowed guide (`sekka_context_get_guide`,
@@ -58,7 +58,7 @@ std::string takeGuide(SekkaContextFfi *ctx) {
 
 // The always-on guide as the library returns it, released exactly once.
 std::string takeLiveGuide(SekkaContextFfi *ctx) {
-    char *guide = sekka_context_get_live_guide(ctx);
+    char *guide = sekka_context_get_live_guide_text(ctx);
     EXPECT_NE(guide, nullptr);
     std::string text = guide ? guide : "";
     if (guide) {
@@ -69,7 +69,7 @@ std::string takeLiveGuide(SekkaContextFfi *ctx) {
 
 // The auxUp text through the very functions `updatePreedit()` uses.
 fcitx::Text auxUpOf(SekkaContextFfi *ctx) {
-    return fcitx::guideAuxUpText(sekka_context_get_live_guide(ctx));
+    return fcitx::guideAuxUpText(sekka_context_get_live_guide_text(ctx));
 }
 
 constexpr uint32_t kCtrl = 0x4;
@@ -84,6 +84,8 @@ TEST(SekkaGuideTest, NewFunctionsAreNullSafe) {
     EXPECT_EQ(sekka_context_guide_remaining_ms(nullptr), 0);
     EXPECT_EQ(sekka_context_get_live_guide(nullptr), nullptr);
     EXPECT_EQ(sekka_context_get_settled_guide(nullptr), nullptr);
+    EXPECT_EQ(sekka_context_get_live_guide_text(nullptr), nullptr);
+    EXPECT_EQ(sekka_context_get_settled_guide_text(nullptr), nullptr);
     EXPECT_EQ(sekka_context_live_guide_change_ms(nullptr), 0);
 }
 
@@ -93,7 +95,7 @@ TEST(SekkaGuideTest, LiveGuideNeedsNoTrigger) {
     ASSERT_NE(ctx, nullptr);
 
     typeAscii(ctx, "Ka");
-    EXPECT_EQ(takeLiveGuide(ctx), "[か]");
+    EXPECT_EQ(takeLiveGuide(ctx), "か");
     EXPECT_EQ(sekka_context_live_guide_change_ms(ctx), 0);
 
     sekka_context_free(ctx);
@@ -107,17 +109,17 @@ TEST(SekkaGuideTest, LiveGuideHoldsAWaitingConsonant) {
     ASSERT_NE(ctx, nullptr);
 
     typeAscii(ctx, "Kak");
-    EXPECT_EQ(takeLiveGuide(ctx), "[か]");
+    EXPECT_EQ(takeLiveGuide(ctx), "か");
     const int change = sekka_context_live_guide_change_ms(ctx);
     EXPECT_GT(change, 0);
     EXPECT_LE(change, 401);
-    char *settled = sekka_context_get_settled_guide(ctx);
+    char *settled = sekka_context_get_settled_guide_text(ctx);
     ASSERT_NE(settled, nullptr);
-    EXPECT_NE(std::string(settled), "[か]");
+    EXPECT_NE(std::string(settled), "か");
     sekka_free_string(settled);
 
     typeAscii(ctx, "a");
-    EXPECT_EQ(takeLiveGuide(ctx), "[かか]");
+    EXPECT_EQ(takeLiveGuide(ctx), "かか");
     EXPECT_EQ(sekka_context_live_guide_change_ms(ctx), 0);
 
     sekka_context_free(ctx);
@@ -202,12 +204,12 @@ TEST(SekkaGuideTest, AuxUpTextIsTheGuideAsOnePlainSegment) {
     ASSERT_NE(ctx, nullptr);
 
     typeAscii(ctx, "Ka");
-    EXPECT_EQ(takeLiveGuide(ctx), "[か]");
+    EXPECT_EQ(takeLiveGuide(ctx), "か");
 
     const fcitx::Text aux = auxUpOf(ctx);
     EXPECT_EQ(aux.size(), size_t{1});
-    EXPECT_EQ(aux.stringAt(0), "[か]");
-    EXPECT_EQ(aux.toString(), "[か]");
+    EXPECT_EQ(aux.stringAt(0), "か");
+    EXPECT_EQ(aux.toString(), "か");
     EXPECT_TRUE(aux.formatAt(0) == fcitx::TextFormatFlag::NoFlag);
 
     sekka_context_free(ctx);
@@ -250,7 +252,7 @@ TEST(SekkaGuideTest, AuxUpTextIsEmptyWhereverTheGuideIsHidden) {
         EXPECT_EQ(sekka_context_process_key_event(ctx, 'G', kCtrl, 0), 1);
         EXPECT_TRUE(auxUpOf(ctx).empty());
         typeAscii(ctx, "Ka");
-        EXPECT_EQ(auxUpOf(ctx).toString(), "[か]");
+        EXPECT_EQ(auxUpOf(ctx).toString(), "か");
         sekka_context_free(ctx);
     }
     // (d) The reset empties the romaji, and the next romaji is guided again.
@@ -261,7 +263,7 @@ TEST(SekkaGuideTest, AuxUpTextIsEmptyWhereverTheGuideIsHidden) {
         sekka_context_reset(ctx);
         EXPECT_TRUE(auxUpOf(ctx).empty());
         typeAscii(ctx, "Ka");
-        EXPECT_EQ(auxUpOf(ctx).toString(), "[か]");
+        EXPECT_EQ(auxUpOf(ctx).toString(), "か");
         sekka_context_free(ctx);
     }
 }

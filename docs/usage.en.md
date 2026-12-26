@@ -23,7 +23,7 @@ Switch the fcitx5 input method to Sekka. Try typing the following.
 ## How it looks in fcitx5
 
 - **The word shown before you press**: while you type romaji, the word that Ctrl-J would give right
-  now is shown on the top line of the input panel, like `[日本語]`.
+  now is shown on the top line of the input panel, like `日本語`.
 - **Registering a word** (Ctrl-R): the reading is shown at the input position of the application, and
   the word you are typing on the top line of the input panel.
 - **Deleting from the dictionary** (Ctrl-X): the question 「辞書から消す？」 is also shown on the top

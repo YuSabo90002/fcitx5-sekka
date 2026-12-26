@@ -258,7 +258,7 @@ void SekkaState::updatePreedit() {
         // there is no guide, and a notice it leaves goes at the next key.
         const Text purge = purgeAuxUpText(sekka_context_get_purge_prompt(ctx_));
         const Text guide =
-            purge.empty() ? guideAuxUpText(sekka_context_get_live_guide(ctx_)) : Text();
+            purge.empty() ? guideAuxUpText(sekka_context_get_live_guide_text(ctx_)) : Text();
         guideHeld_ = sekka_context_live_guide_change_ms(ctx_) > 0;
         if (!purge.empty()) {
             ic_.inputPanel().setAuxUp(purge);
